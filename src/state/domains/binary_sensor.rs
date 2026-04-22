@@ -4,9 +4,12 @@ use std::fmt;
 use super::domain::{DomainEntity, TryFromAttributes};
 use crate::state::error::HaStateResult;
 
+/// State of a binary sensor entity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BinarySensorState {
+    /// The binary sensor is on.
     On,
+    /// The binary sensor is off.
     Off,
 }
 
@@ -19,36 +22,66 @@ impl From<&str> for BinarySensorState {
     }
 }
 
+/// Binary Sensor Device Class.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BinarySensorDeviceClass {
+    /// The device is a battery.
     Battery,
+    /// The device is detecting battery charging.
     BatteryCharging,
+    /// The device is a carbon monoxide detector.
     CarbonMonoxide,
+    /// The device detects cold.
     Cold,
+    /// The device is handling connectivity.
     Connectivity,
+    /// The device is a door.
     Door,
+    /// The device is a garage door.
     GarageDoor,
+    /// The device is a gas detector.
     Gas,
+    /// The device is handling heat.
     Heat,
+    /// The device is a light.
     Light,
+    /// The device is a lock.
     Lock,
+    /// The device is a moisture sensor.
     Moisture,
+    /// The device is a motion detector.
     Motion,
+    /// The device detects moving.
     Moving,
+    /// The device is occupied.
     Occupancy,
+    /// The device is opening.
     Opening,
+    /// The device is a plug.
     Plug,
+    /// The device is handling power.
     Power,
+    /// The device is a presence sensor.
     Presence,
+    /// The device is a problem sensor.
     Problem,
+    /// The device detects something running.
     Running,
+    /// The device is a safety sensor
     Safety,
+    /// The device is a smoke detector
     Smoke,
+    /// The device detects sound
     Sound,
+    /// The device detects tampering
     Tamper,
+    /// The device detects an update available
     Update,
+    /// The device detects vibration
     Vibration,
+    /// The device is a window
     Window,
+    /// The device is of an unknown type
     Unknown(String),
 }
 
@@ -88,9 +121,12 @@ impl From<&str> for BinarySensorDeviceClass {
     }
 }
 
+/// Attributes of a binary sensor entity.
 #[derive(Clone)]
 pub struct BinarySensorAttributes {
+    /// The friendly name of the entity.
     pub friendly_name: Option<String>,
+    /// The device class of the entity.
     pub device_class: Option<BinarySensorDeviceClass>,
 }
 
@@ -122,4 +158,5 @@ impl fmt::Debug for BinarySensorAttributes {
     }
 }
 
+/// A type alias for a binary sensor entity.
 pub type BinarySensorEntity = DomainEntity<BinarySensorAttributes>;

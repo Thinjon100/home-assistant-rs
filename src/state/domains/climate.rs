@@ -10,15 +10,24 @@ use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// HVAC operation mode.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HvacMode {
+    /// Off
     Off,
+    /// Heating
     Heat,
+    /// Cooling
     Cool,
+    /// Heating and Cooling (range)
     HeatCool,
+    /// Automatic
     Auto,
+    /// De-humidifier
     Dry,
+    /// Air-circulation
     FanOnly,
+    /// Unknown
     Unknown(String),
 }
 
@@ -38,6 +47,7 @@ impl From<&str> for HvacMode {
 }
 
 impl HvacMode {
+    /// Returns the string representation of the HVAC mode.
     pub fn as_str(&self) -> &str {
         match self {
             Self::Off => "off",
@@ -58,14 +68,22 @@ impl fmt::Display for HvacMode {
     }
 }
 
+/// Current HVAC operation action
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HvacAction {
+    /// Off
     Off,
+    /// Heating
     Heating,
+    /// Cooling
     Cooling,
+    /// Drying
     Drying,
+    /// Idle
     Idle,
+    /// Fan only
     Fan,
+    /// Unknown
     Unknown(String),
 }
 
@@ -84,6 +102,7 @@ impl From<&str> for HvacAction {
 }
 
 impl HvacAction {
+    /// Returns the string representation of the HVAC action.
     pub fn as_str(&self) -> &str {
         match self {
             Self::Off => "off",
@@ -103,54 +122,91 @@ impl fmt::Display for HvacAction {
     }
 }
 
+/// Bit flags that represent the supported features of a climate entity.
 pub struct ClimateEntityFeature;
 impl ClimateEntityFeature {
+    /// Target temperature can be set.
     pub const TARGET_TEMPERATURE: u32 = 1;
+    /// Target temperature range can be set.
     pub const TARGET_TEMPERATURE_RANGE: u32 = 2;
+    /// Target humidity can be set.
     pub const TARGET_HUMIDITY: u32 = 4;
+    /// Fan mode can be set.
     pub const FAN_MODE: u32 = 8;
+    /// Preset mode can be set.
     pub const PRESET_MODE: u32 = 16;
+    /// Swing mode can be set.
     pub const SWING_MODE: u32 = 32;
+    /// Swing horizontal mode can be set.
     pub const SWING_HORIZONTAL_MODE: u32 = 64;
+    /// Entity can be turned off via service call.
     pub const TURN_OFF: u32 = 128;
+    /// Entity can be turned on via service call.
     pub const TURN_ON: u32 = 256;
 }
 
+/// Attributes of a climate entity.
 #[derive(Clone)]
 pub struct ClimateAttributes {
+    /// Friendly name.
     pub friendly_name: Option<String>,
+    /// Bit flags that represent the supported features of the climate entity.
     pub supported_features: u32,
 
+    /// Current HVAC operation mode.
     pub hvac_mode: Option<HvacMode>,
+    /// List of HVAC operation modes.
     pub hvac_modes: Vec<HvacMode>,
+    /// Current HVAC operation action.
     pub hvac_action: Option<HvacAction>,
 
     // Temperature Settings
+    /// Current temperature.
     pub current_temperature: Option<f64>,
+    /// Target temperature.
     pub target_temperature: Option<f64>,
+    /// Upper bound of target temperature range.
     pub target_temperature_high: Option<f64>,
+    /// Lower bound of target temperature range.
     pub target_temperature_low: Option<f64>,
+    /// Step size of target temperature.
     pub target_temperature_step: Option<f64>,
+    /// Minimum temperature.
     pub min_temp: Option<f64>,
+    /// Maximum temperature.
     pub max_temp: Option<f64>,
 
     // Humidity Settings
+    /// Current humidity.
     pub current_humidity: Option<f64>,
+    /// Target humidity.
     pub target_humidity: Option<f64>,
+    /// Minimum humidity.
     pub min_humidity: Option<f64>,
+    /// Maximum humidity.
     pub max_humidity: Option<f64>,
+    /// Step size of target humidity.
     pub target_humidity_step: Option<f64>,
 
     // Operation Modes
+    /// Current fan mode.
     pub fan_mode: Option<String>,
+    /// List of supported fan modes.
     pub fan_modes: Vec<String>,
+    /// Current preset mode.
     pub preset_mode: Option<String>,
+    /// List of supported preset modes.
     pub preset_modes: Vec<String>,
+    /// Current swing mode.
     pub swing_mode: Option<String>,
+    /// List of supported swing modes.
     pub swing_modes: Vec<String>,
+    /// Current horizontal swing mode.
     pub swing_horizontal_mode: Option<String>,
+    /// List of supported horizontal swing modes.
     pub swing_horizontal_modes: Vec<String>,
 
+    /// Temperature unit.
     pub temperature_unit: Option<String>,
 }
 
@@ -268,21 +324,44 @@ impl fmt::Debug for ClimateAttributes {
     }
 }
 
+/// A type alias for a climate entity.
 pub type ClimateEntity = DomainEntity<ClimateAttributes>;
 
+/// Service calls for climate entities.
 pub struct ClimateServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl ClimateServices {
+    /// Creates a new climate services instance.
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
 
+    /// Returns the domain of the service calls.
     fn domain(&self) -> &'static str {
         "climate"
     }
 
+    /// Sets the target temperature or temperature range of the climate entity target(s).
+    ///
+    /// This service allows setting a single target temperature or a range (high/low).
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to control.
+    /// * `temperature` - The single target temperature to set.
+    /// * `target_temp_high` - The upper bound of the target temperature range.
+    /// * `target_temp_low` - The lower bound of the target temperature range.
+    /// * `hvac_mode` - Optional HVAC mode to switch to while setting the temperature.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or if the provided temperatures are invalid.
     #[named]
     pub async fn set_temperature(
         &self,
@@ -318,6 +397,16 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Sets the target humidity of the climate entity target(s).
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to control.
+    /// * `humidity` - The target humidity percentage (0-100).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the humidity value is out of range.
     #[named]
     pub async fn set_humidity(
         &self,
@@ -336,6 +425,16 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Sets the fan mode of the climate entity target(s).
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to control.
+    /// * `fan_mode` - The name of the fan mode to set (e.g., "low", "high", "auto").
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the mode is not supported by the device.
     #[named]
     pub async fn set_fan_mode(
         &self,
@@ -354,6 +453,16 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Sets the HVAC mode of the climate entity target(s).
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to control.
+    /// * `hvac_mode` - The operation mode to switch to.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn set_hvac_mode(
         &self,
@@ -372,6 +481,16 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Sets the preset mode of the climate entity target(s).
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to control.
+    /// * `preset_mode` - The name of the preset mode (e.g., "eco", "away").
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn set_preset_mode(
         &self,
@@ -390,6 +509,16 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Sets the swing mode of the climate entity target(s).
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to control.
+    /// * `swing_mode` - The name of the swing mode (e.g., "on", "off", "vertical").
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn set_swing_mode(
         &self,
@@ -408,6 +537,16 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Sets the swing horizontal mode of the climate entity target(s).
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to control.
+    /// * `swing_horizontal_mode` - The name of the horizontal swing mode.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn set_swing_horizontal_mode(
         &self,
@@ -426,6 +565,15 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Turns the climate entity target(s) on.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to turn on.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn turn_on(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -440,6 +588,15 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Turns the climate entity target(s) off.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to turn off.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn turn_off(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -454,6 +611,15 @@ impl ClimateServices {
         Ok(())
     }
 
+    /// Toggles the climate entity target(s).
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The climate entity(s) to toggle.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn toggle(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler

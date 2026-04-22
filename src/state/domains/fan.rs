@@ -4,20 +4,29 @@ use crate::state::{
     target::HaServiceTarget,
 };
 use function_name::named;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fmt;
 use std::sync::Arc;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// The rotation direction of a fan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FanDirection {
+    /// Rotating forward (standard).
     Forward,
+    /// Rotating in reverse (counter-clockwise).
     Reverse,
+    /// An unknown or custom direction.
     Unknown(String),
 }
 
 impl FanDirection {
+    /// Converts the fan direction to a string slice.
+    ///
+    /// # Returns
+    ///
+    /// A string slice representing the fan direction.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Forward => "forward",
@@ -37,26 +46,42 @@ impl From<&str> for FanDirection {
     }
 }
 
+/// Bit flags representing the supported features of a fan entity.
 pub struct FanEntityFeature;
 impl FanEntityFeature {
+    /// Fan speed can be set via percentage.
     pub const SET_SPEED: u32 = 1;
+    /// Fan can oscillate (move side to side).
     pub const OSCILLATE: u32 = 2;
+    /// Fan rotation direction can be changed.
     pub const DIRECTION: u32 = 4;
+    /// Fan supports preset modes (e.g., "breeze").
     pub const PRESET_MODE: u32 = 8;
+    /// Fan can be turned off via service call.
     pub const TURN_OFF: u32 = 16;
+    /// Fan can be turned on via service call.
     pub const TURN_ON: u32 = 32;
 }
 
+/// Attributes of a fan entity.
 #[derive(Clone)]
 pub struct FanAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Bit flags representing supported features.
     pub supported_features: u32,
 
+    /// Current fan speed as a percentage (0-100).
     pub percentage: Option<u8>,
+    /// Whether the fan is currently oscillating.
     pub oscillating: Option<bool>,
+    /// The current rotation direction.
     pub direction: Option<FanDirection>,
+    /// The currently active preset mode.
     pub preset_mode: Option<String>,
+    /// List of available preset modes.
     pub preset_modes: Vec<String>,
+    /// The number of discrete speeds supported by the fan.
     pub speed_count: u32,
 }
 
@@ -122,13 +147,20 @@ impl fmt::Debug for FanAttributes {
     }
 }
 
+/// A type alias for a fan entity.
 pub type FanEntity = DomainEntity<FanAttributes>;
 
+/// Service calls for fan entities.
 pub struct FanServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl FanServices {
+    /// Creates a new instance of `FanServices`.
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -137,6 +169,16 @@ impl FanServices {
         "fan"
     }
 
+    /// Sets the rotation direction of the fan.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to control.
+    /// * `direction` - The direction to set.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn set_direction(
         &self,
@@ -155,6 +197,16 @@ impl FanServices {
         Ok(())
     }
 
+    /// Sets the oscillation state of the fan.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to control.
+    /// * `oscillating` - `true` to start oscillating, `false` to stop.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn set_oscillate(
         &self,
@@ -173,6 +225,16 @@ impl FanServices {
         Ok(())
     }
 
+    /// Sets the fan speed as a percentage.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to control.
+    /// * `percentage` - The speed percentage (0-100).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or if the percentage is invalid.
     #[named]
     pub async fn set_percentage(
         &self,
@@ -191,6 +253,16 @@ impl FanServices {
         Ok(())
     }
 
+    /// Sets the preset mode of the fan.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to control.
+    /// * `preset_mode` - The name of the preset mode to set.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn set_preset_mode(
         &self,
@@ -209,6 +281,17 @@ impl FanServices {
         Ok(())
     }
 
+    /// Turns the fan on, optionally setting a speed or preset mode.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to turn on.
+    /// * `percentage` - Optional speed percentage.
+    /// * `preset_mode` - Optional preset mode.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn turn_on(
         &self,
@@ -236,6 +319,15 @@ impl FanServices {
         Ok(())
     }
 
+    /// Turns the fan off.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to turn off.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn turn_off(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -250,6 +342,15 @@ impl FanServices {
         Ok(())
     }
 
+    /// Toggles the fan's power state.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to toggle.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn toggle(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -264,6 +365,16 @@ impl FanServices {
         Ok(())
     }
 
+    /// Increases the fan speed by a percentage step.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to control.
+    /// * `percentage_step` - Optional percentage step to increase by.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn increase_speed(
         &self,
@@ -287,6 +398,16 @@ impl FanServices {
         Ok(())
     }
 
+    /// Decreases the fan speed by a percentage step.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The fan entity(s) to control.
+    /// * `percentage_step` - Optional percentage step to decrease by.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn decrease_speed(
         &self,
