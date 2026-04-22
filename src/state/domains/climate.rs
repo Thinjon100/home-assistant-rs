@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use std::fmt;
 
-use crate::state::{error::HaStateResult, service_router::EffectStatus, target::HaServiceTarget};
+use crate::state::{error::HaStateResult, target::HaServiceTarget};
 use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
@@ -367,7 +367,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(Value::Object(data)),
                 Some(target.into().into_json()),
             )
@@ -395,7 +394,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "humidity": humidity })),
                 Some(target.into().into_json()),
             )
@@ -423,7 +421,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "fan_mode": fan_mode })),
                 Some(target.into().into_json()),
             )
@@ -451,7 +448,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "hvac_mode": hvac_mode.as_str() })),
                 Some(target.into().into_json()),
             )
@@ -479,7 +475,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "preset_mode": preset_mode })),
                 Some(target.into().into_json()),
             )
@@ -507,7 +502,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "swing_mode": swing_mode })),
                 Some(target.into().into_json()),
             )
@@ -535,7 +529,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "swing_horizontal_mode": swing_horizontal_mode })),
                 Some(target.into().into_json()),
             )
@@ -558,7 +551,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )
@@ -581,7 +573,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )
@@ -604,7 +595,6 @@ impl ClimateServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )

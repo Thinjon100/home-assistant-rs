@@ -22,7 +22,7 @@
 /// * `$fn_name` - The method name to generate (e.g., `supports_set_speed`).
 ///
 /// # Example:
-/// ```rust
+/// ```rust,ignore
 /// define_features!(FanEntityFeature, FanAttributes, {
 ///     /// Fan speed can be set via percentage.
 ///     SET_SPEED = 1 => supports_set_speed,

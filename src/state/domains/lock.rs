@@ -1,5 +1,4 @@
 use crate::state::error::HaStateResult;
-use crate::state::service_router::EffectStatus;
 use crate::state::target::HaServiceTarget;
 use function_name::named;
 use serde_json::{Value, json};
@@ -130,7 +129,6 @@ impl LockServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(Value::Object(data)),
                 Some(target.into().into_json()),
             )
@@ -163,7 +161,6 @@ impl LockServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(Value::Object(data)),
                 Some(target.into().into_json()),
             )
@@ -196,7 +193,6 @@ impl LockServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(Value::Object(data)),
                 Some(target.into().into_json()),
             )

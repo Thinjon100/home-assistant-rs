@@ -27,4 +27,7 @@ pub enum HaApiError {
     /// Home Assistant received the request but rejected it (e.g., permission denied).
     #[error("Home Assistant rejected the API call: {0}")]
     ApiRejection(String),
+    /// The API call was blocked by a local ServiceGuard.
+    #[error("API call blocked by guard: {0}")]
+    ServiceBlocked(String),
 }

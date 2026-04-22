@@ -11,23 +11,79 @@ use crate::{
         },
         error::HaStateResult,
         smart_home_cache::SmartHomeCache,
-        vsr::VirtualStateRegistry,
     },
     telemetry::TelemetryHandle,
 };
 use async_trait::async_trait;
 use serde_json::Value;
-use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::{info, warn};
 
-/// The lifecycle status of an automation effect, which determines its default behavior.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EffectStatus {
-    /// Experimental: Disabled by default. Must be explicitly enabled in configuration.
-    Experimental,
-    /// Stable: Enabled by default. Runs unless explicitly disabled in configuration.
-    Stable,
+/// The outcome of a [`ServiceGuard`] check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ServiceGuardOutcome {
+    /// The service call is allowed to proceed.
+    Allow,
+    /// The service call should be silently skipped (returns `Ok(())`).
+    SilentSkip,
+    /// The service call is denied (returns an error).
+    Deny(String),
+}
+
+/// A trait for intercepting and guarding service calls.
+#[async_trait]
+pub trait ServiceGuard: Send + Sync {
+    /// Checks if a service call should be allowed to proceed.
+    async fn check(&self, domain: &str, service: &str) -> ServiceGuardOutcome;
+}
+
+/// A collection of [`ServiceGuard`]s that are checked in sequence.
+pub struct ServiceGuardCollection {
+    guards: Vec<Arc<dyn ServiceGuard>>,
+}
+
+impl ServiceGuardCollection {
+    /// Creates a new empty guard collection.
+    pub fn new() -> Self {
+        Self { guards: Vec::new() }
+    }
+
+    /// Adds a guard to the collection.
+    pub fn add(mut self, guard: Arc<dyn ServiceGuard>) -> Self {
+        self.guards.push(guard);
+        self
+    }
+}
+
+impl Default for ServiceGuardCollection {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl From<Vec<Arc<dyn ServiceGuard>>> for ServiceGuardCollection {
+    fn from(guards: Vec<Arc<dyn ServiceGuard>>) -> Self {
+        Self { guards }
+    }
+}
+
+#[async_trait]
+impl ServiceGuard for ServiceGuardCollection {
+    async fn check(&self, domain: &str, service: &str) -> ServiceGuardOutcome {
+        let mut final_outcome = ServiceGuardOutcome::Allow;
+
+        for guard in &self.guards {
+            match guard.check(domain, service).await {
+                ServiceGuardOutcome::Deny(reason) => return ServiceGuardOutcome::Deny(reason),
+                ServiceGuardOutcome::SilentSkip => {
+                    final_outcome = ServiceGuardOutcome::SilentSkip;
+                }
+                ServiceGuardOutcome::Allow => {}
+            }
+        }
+
+        final_outcome
+    }
 }
 
 /// A trait for handling service calls to Home Assistant.
@@ -38,7 +94,6 @@ pub trait ServiceCallHandler: Send + Sync {
         &self,
         domain: &str,
         service: &str,
-        status: EffectStatus,
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaApiResult<()>;
@@ -48,7 +103,6 @@ pub trait ServiceCallHandler: Send + Sync {
         &self,
         domain: &str,
         service: &str,
-        status: EffectStatus,
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaStateResult<Value>;
@@ -59,10 +113,10 @@ pub trait ServiceCallHandler: Send + Sync {
 #[derive(Clone)]
 pub struct ServiceRouter {
     api: Arc<dyn HaApiProvider>,
-    vsr: VirtualStateRegistry,
     #[allow(dead_code)]
     cache: SmartHomeCache,
     telemetry: TelemetryHandle,
+    guard: Option<Arc<dyn ServiceGuard>>,
 
     // Stateful services instantiated once
     climate_svc: Arc<ClimateServices>,
@@ -83,9 +137,9 @@ impl ServiceRouter {
     /// Creates a new `ServiceRouter`.
     pub fn new(
         api: Arc<dyn HaApiProvider>,
-        vsr: VirtualStateRegistry,
         cache: SmartHomeCache,
         telemetry: TelemetryHandle,
+        guard: Option<Arc<dyn ServiceGuard>>,
     ) -> Arc<Self> {
         Arc::new_cyclic(|weak| {
             // Create a type-erased handler using the Weak reference to Self
@@ -95,9 +149,9 @@ impl ServiceRouter {
 
             Self {
                 api,
-                vsr,
                 cache,
                 telemetry,
+                guard,
                 climate_svc: Arc::new(ClimateServices::new(handler.clone())),
                 fan_svc: Arc::new(FanServices::new(handler.clone())),
                 input_boolean_svc: Arc::new(InputBooleanServices::new(handler.clone())),
@@ -176,33 +230,35 @@ impl ServiceRouter {
 
     /// Calls a service in Home Assistant.
     ///
-    /// It will check if the effect is enabled in the Virtual State Registry before calling the service.
-    /// If the effect is not enabled, it will not call the service.
+    /// This method will check the configured [`ServiceGuard`] before making the call.
     ///
     /// # Parameters
     /// * `domain` - The domain of the service to call.
     /// * `service` - The name of the service to call.
-    /// * `status` - The lifecycle status of the effect.
     /// * `service_data` - The data to pass to the service.
     /// * `target` - The target of the service.
     ///
-    /// # Errors
-    /// Returns an error if the effect is not enabled or if the service call fails.
     pub async fn call_service(
         &self,
         domain: &str,
         service: &str,
-        status: EffectStatus,
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaApiResult<()> {
-        let toggle_id = format!("{}.{}", domain, service);
-        if !self.is_effect_enabled(&toggle_id, status).await {
-            warn!(
-                "Service call {}.{} (status: {:?}) skipped because effect toggle '{}' is disabled.",
-                domain, service, status, toggle_id
-            );
-            return Ok(());
+        if let Some(guard) = &self.guard {
+            match guard.check(domain, service).await {
+                ServiceGuardOutcome::Allow => {}
+                ServiceGuardOutcome::SilentSkip => {
+                    warn!(
+                        "Service call {}.{} skipped by ServiceGuard.",
+                        domain, service
+                    );
+                    return Ok(());
+                }
+                ServiceGuardOutcome::Deny(reason) => {
+                    return Err(crate::api::error::HaApiError::ServiceBlocked(reason));
+                }
+            }
         }
 
         info!(
@@ -220,36 +276,32 @@ impl ServiceRouter {
 
     /// Calls a service in Home Assistant and returns the response.
     ///
-    /// It will check if the effect is enabled in the Virtual State Registry before calling the service.
-    /// If the effect is not enabled, it will not call the service.
-    ///
-    /// # Parameters
-    /// * `domain` - The domain of the service to call.
-    /// * `service` - The name of the service to call.
-    /// * `status` - The lifecycle status of the effect.
-    /// * `service_data` - The data to pass to the service.
-    /// * `target` - The target of the service.
-    ///
-    /// # Errors
-    /// Returns an error if the effect is not enabled or if the service call fails.
+    /// This method will check the configured [`ServiceGuard`] before making the call.
     pub async fn call_service_with_response(
         &self,
         domain: &str,
         service: &str,
-        status: EffectStatus,
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaStateResult<Value> {
-        let toggle_id = format!("{}.{}", domain, service);
-        if !self.is_effect_enabled(&toggle_id, status).await {
-            warn!(
-                "Service call {}.{} (status: {:?}) skipped because effect toggle '{}' is disabled.",
-                domain, service, status, toggle_id
-            );
-            return Err(crate::state::error::CacheLayerError::ParseFailed(format!(
-                "Effect {}.{} disabled",
-                domain, service
-            )));
+        if let Some(guard) = &self.guard {
+            match guard.check(domain, service).await {
+                ServiceGuardOutcome::Allow => {}
+                ServiceGuardOutcome::SilentSkip => {
+                    warn!(
+                        "Service call {}.{} skipped by ServiceGuard.",
+                        domain, service
+                    );
+                    // For response-based calls, a skip might be problematic if the caller expects data.
+                    // But we follow the "SilentSkip" intent here.
+                    return Err(crate::state::error::CacheLayerError::ServiceBlocked(
+                        "Service call skipped by guard".into(),
+                    ));
+                }
+                ServiceGuardOutcome::Deny(reason) => {
+                    return Err(crate::state::error::CacheLayerError::ServiceBlocked(reason));
+                }
+            }
         }
 
         info!(
@@ -264,24 +316,8 @@ impl ServiceRouter {
             .call_service_with_response::<Value>(domain, service, service_data, target)
             .await
             .map_err(|e: crate::api::error::HaApiError| {
-                crate::state::error::CacheLayerError::ParseFailed(e.to_string())
+                crate::state::error::CacheLayerError::ApiError(e)
             })
-    }
-
-    /// Checks if a specific automation effect is enabled based on its status and configuration overrides.
-    pub async fn is_effect_enabled(&self, id: &str, status: EffectStatus) -> bool {
-        let toggles: HashMap<String, bool> = self
-            .vsr
-            .get_raw::<HashMap<String, bool>>("sys.effect_toggles")
-            .await
-            .unwrap_or(None)
-            .unwrap_or_default();
-
-        match (toggles.get(id), status) {
-            (Some(&enabled), _) => enabled, // VSR (settings.json) wins
-            (None, EffectStatus::Experimental) => false, // Default off
-            (None, EffectStatus::Stable) => true, // Default on
-        }
     }
 }
 
@@ -295,13 +331,12 @@ impl ServiceCallHandler for ServiceCallWrapper {
         &self,
         domain: &str,
         service: &str,
-        status: EffectStatus,
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaApiResult<()> {
         if let Some(router) = self.inner.upgrade() {
             router
-                .call_service(domain, service, status, service_data, target)
+                .call_service(domain, service, service_data, target)
                 .await
         } else {
             warn!("ServiceRouter dropped during call_service");
@@ -313,16 +348,15 @@ impl ServiceCallHandler for ServiceCallWrapper {
         &self,
         domain: &str,
         service: &str,
-        status: EffectStatus,
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaStateResult<Value> {
         if let Some(router) = self.inner.upgrade() {
             router
-                .call_service_with_response(domain, service, status, service_data, target)
+                .call_service_with_response(domain, service, service_data, target)
                 .await
         } else {
-            Err(crate::state::error::CacheLayerError::ParseFailed(
+            Err(crate::state::error::CacheLayerError::ServiceBlocked(
                 "ServiceRouter dropped".into(),
             ))
         }

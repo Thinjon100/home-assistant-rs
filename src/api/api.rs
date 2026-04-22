@@ -2,7 +2,6 @@ use async_trait::async_trait;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::sync::broadcast;
 use tracing::instrument;
 
@@ -33,7 +32,6 @@ pub struct HaEventSubscription {
 pub struct HaApi {
     ws_client: Arc<dyn HaWsTransport>,
     rest_client: Arc<dyn HaRestTransport>,
-    dry_run: Arc<AtomicBool>,
     telemetry: Option<crate::telemetry::TelemetryHandle>,
 }
 
@@ -49,13 +47,11 @@ impl HaApi {
     pub fn new(
         ws_client: Arc<dyn HaWsTransport>,
         rest_client: Arc<dyn HaRestTransport>,
-        dry_run: Arc<AtomicBool>,
         telemetry: Option<crate::telemetry::TelemetryHandle>,
     ) -> Self {
         Self {
             ws_client,
             rest_client,
-            dry_run,
             telemetry,
         }
     }
@@ -67,12 +63,9 @@ impl HaApi {
         let ws_client = HaWsClient::connect(config).await?;
         let rest_client = HaRestClient::new(config);
 
-        let dry_run_flag = config.dry_run.clone();
-
         Ok(Self::new(
             Arc::new(ws_client),
             Arc::new(rest_client),
-            dry_run_flag,
             config.telemetry.clone(),
         ))
     }
@@ -243,14 +236,6 @@ impl HaApiProvider for HaApi {
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaApiResult<()> {
-        if self.dry_run.load(Ordering::Relaxed) {
-            tracing::warn!(
-                "🦺 [DRY RUN] Suppressed service call | Target: {:?} | Data: {:?}",
-                target,
-                service_data
-            );
-            return Ok(());
-        }
 
         // Standard execution log
         tracing::info!("🚀 [EXECUTING] Firing service call");

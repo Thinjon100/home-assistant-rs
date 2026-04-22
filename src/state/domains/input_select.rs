@@ -3,7 +3,6 @@ use std::fmt;
 
 use crate::state::{
     error::HaStateResult,
-    service_router::EffectStatus,
     target::HaServiceTarget,
 };
 use function_name::named;
@@ -83,7 +82,6 @@ impl InputSelectServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "option": option })),
                 Some(target.into().into_json()),
             )
@@ -111,7 +109,6 @@ impl InputSelectServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "cycle": cycle })),
                 Some(target.into().into_json()),
             )
@@ -139,7 +136,6 @@ impl InputSelectServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "cycle": cycle })),
                 Some(target.into().into_json()),
             )
@@ -162,7 +158,6 @@ impl InputSelectServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )
@@ -185,7 +180,6 @@ impl InputSelectServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )

@@ -3,7 +3,6 @@ use std::fmt;
 
 use crate::state::{
     error::HaStateResult,
-    service_router::EffectStatus,
     target::HaServiceTarget,
 };
 use function_name::named;
@@ -89,7 +88,6 @@ impl SelectServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(data),
                 Some(target.into().into_json()),
             )

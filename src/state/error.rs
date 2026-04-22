@@ -44,4 +44,8 @@ pub enum CacheLayerError {
         /// The expected type.
         expected: String,
     },
+
+    /// Service call was blocked by a ServiceGuard.
+    #[error("Service call blocked: {0}")]
+    ServiceBlocked(String),
 }

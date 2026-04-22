@@ -2,7 +2,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::state::error::HaStateResult;
-use crate::state::service_router::EffectStatus;
 
 /// A builder for constructing rich Home Assistant notifications.
 ///
@@ -68,7 +67,6 @@ define_services!(
 );
 
 impl NotifyServices {
-
     /// Sends a notification using a specific notifier service.
     ///
     /// # Arguments
@@ -82,7 +80,7 @@ impl NotifyServices {
     ///
     /// # Example
     ///
-    /// ```rust
+    /// ```rust,ignore
     /// let msg = NotifyMessage::new("Motion detected!")
     ///     .title("Security Alert");
     /// services.notify().send("mobile_app_phone", msg).await?;
@@ -94,7 +92,6 @@ impl NotifyServices {
             .call_service(
                 self.domain(),
                 notifier_name, // The dynamically generated service name!
-                EffectStatus::Stable,
                 Some(payload),
                 None, // Notifications typically don't use entity targets
             )

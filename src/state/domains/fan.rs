@@ -1,6 +1,5 @@
 use crate::state::{
     error::HaStateResult,
-    service_router::EffectStatus,
     target::HaServiceTarget,
 };
 use function_name::named;
@@ -172,7 +171,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "direction": direction.as_str() })),
                 Some(target.into().into_json()),
             )
@@ -200,7 +198,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "oscillating": oscillating })),
                 Some(target.into().into_json()),
             )
@@ -228,7 +225,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "percentage": percentage })),
                 Some(target.into().into_json()),
             )
@@ -256,7 +252,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "preset_mode": preset_mode })),
                 Some(target.into().into_json()),
             )
@@ -294,7 +289,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(Value::Object(data)),
                 Some(target.into().into_json()),
             )
@@ -317,7 +311,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )
@@ -340,7 +333,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )
@@ -373,7 +365,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(Value::Object(data)),
                 Some(target.into().into_json()),
             )
@@ -406,7 +397,6 @@ impl FanServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(Value::Object(data)),
                 Some(target.into().into_json()),
             )

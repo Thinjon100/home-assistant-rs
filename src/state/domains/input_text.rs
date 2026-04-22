@@ -3,7 +3,6 @@ use std::fmt;
 
 use crate::state::{
     error::HaStateResult,
-    service_router::EffectStatus,
     target::HaServiceTarget,
 };
 use function_name::named;
@@ -98,7 +97,6 @@ impl InputTextServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "value": value })),
                 Some(target.into().into_json()),
             )

@@ -12,7 +12,7 @@ use thiserror::Error;
 /// # Examples
 ///
 /// ```rust
-/// use ha_engine::transport::error::{HaEngineError, HaResult};
+/// use home_assistant_rs::transport::error::{HaEngineError, HaResult};
 ///
 /// fn try_something() -> HaResult<i32> {
 ///     Ok(42)

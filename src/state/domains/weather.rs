@@ -5,7 +5,6 @@ use std::fmt;
 
 use crate::state::{
     error::HaStateResult,
-    service_router::EffectStatus,
     target::HaServiceTarget,
 };
 use function_name::named;
@@ -320,7 +319,6 @@ impl WeatherServices {
             .call_service_with_response(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(serde_json::json!({ "type": forecast_type.as_str() })),
                 Some(target.into().into_json()),
             )

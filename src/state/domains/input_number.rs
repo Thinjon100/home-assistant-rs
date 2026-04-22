@@ -1,9 +1,8 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fmt;
 
 use crate::state::{
     error::{CacheLayerError, HaStateResult},
-    service_router::EffectStatus,
     target::HaServiceTarget,
 };
 use function_name::named;
@@ -84,7 +83,6 @@ define_services!(
 );
 
 impl InputNumberServices {
-
     /// Sets the value of the input number.
     ///
     /// # Arguments
@@ -105,7 +103,6 @@ impl InputNumberServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 Some(json!({ "value": value })),
                 Some(target.into().into_json()),
             )
@@ -128,7 +125,6 @@ impl InputNumberServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )
@@ -151,7 +147,6 @@ impl InputNumberServices {
             .call_service(
                 self.domain(),
                 function_name!(),
-                EffectStatus::Stable,
                 None,
                 Some(target.into().into_json()),
             )

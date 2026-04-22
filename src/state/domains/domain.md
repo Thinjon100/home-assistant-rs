@@ -93,7 +93,7 @@ impl MyDomainServices {
     #[named]
     pub async fn my_service(&self, target: impl Into<HaServiceTarget>, value: &str) -> HaStateResult<()> {
         let data = json!({ "value": value });
-        self.handler.call_service(self.domain(), function_name!(), EffectStatus::Stable, Some(data), Some(target.into().into_json())).await?;
+        self.handler.call_service(self.domain(), function_name!(), Some(data), Some(target.into().into_json())).await?;
         Ok(())
     }
 }

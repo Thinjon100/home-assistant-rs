@@ -6,7 +6,6 @@ use home_assistant_rs::transport::HaResult;
 use home_assistant_rs::transport::types::protocol::WSEvent;
 use serde_json::{Value, json};
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 use tokio::sync::broadcast;
 
 // --- Mock Implementations ---
@@ -67,7 +66,7 @@ async fn test_api_get_states_mocked() {
         response: "".to_string(),
     });
 
-    let api = HaApi::new(mock_ws, mock_rest, Arc::new(AtomicBool::new(false)), None);
+    let api = HaApi::new(mock_ws, mock_rest, None);
     let states = api.get_states().await.unwrap();
 
     assert_eq!(states.len(), 1);
@@ -92,7 +91,7 @@ async fn test_api_get_state_mocked() {
         .to_string(),
     });
 
-    let api = HaApi::new(mock_ws, mock_rest, Arc::new(AtomicBool::new(false)), None);
+    let api = HaApi::new(mock_ws, mock_rest, None);
     let state = api.get_state("sensor.test").await.unwrap();
 
     assert_eq!(state.entity_id, "sensor.test");
