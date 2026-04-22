@@ -8,7 +8,7 @@ use url::Url;
 /// Configuration required to connect to the Home Assistant API.
 #[derive(Debug, Clone)]
 pub struct HaConfig {
-    /// The base HTTP(S) URL (e.g., "http://homeassistant.local:8123")
+    /// The base HTTP(S) URL (e.g., "<http://homeassistant.local:8123>")
     pub base_url: String,
 
     /// The Long-Lived Access Token for authentication
@@ -21,23 +21,39 @@ pub struct HaConfig {
     pub telemetry: Option<crate::telemetry::TelemetryHandle>,
 }
 
+/// Errors that can occur when creating or parsing `HaConfig`.
 #[derive(Debug, Error)]
 pub enum HaConfigError {
+    /// The base URL cannot be empty.
     #[error("The base URL cannot be empty")]
     EmptyUrl,
 
+    /// The URL is invalid.
     #[error("The URL '{0}' is invalid")]
     InvalidUrl(String),
 
+    /// The URL must use the http:// or https:// scheme.
     #[error("The URL '{0}' must use the http:// or https:// scheme")]
     InvalidUrlScheme(String),
 
+    /// The token cannot be empty.
     #[error("The token cannot be empty")]
     EmptyToken,
 }
 
 impl HaConfig {
     /// Creates a new HaConfig instance.
+    ///
+    /// # Arguments
+    ///
+    /// * `base_url` - The base HTTP(S) URL (e.g., "<http://homeassistant.local:8123>")
+    /// * `token` - The Long-Lived Access Token for authentication
+    /// * `dry_run` - Enable dry-run mode (No service calls to Home Assistant)
+    /// * `telemetry` - Optional telemetry provider
+    ///
+    /// # Returns
+    ///
+    /// Returns `Ok(HaConfig)` if the configuration is valid, otherwise returns an `HaConfigError`.
     pub fn new(
         base_url: String,
         token: String,
@@ -75,12 +91,7 @@ impl HaConfig {
 
     /// Creates a basic HaConfig with dry_run disabled and no telemetry.
     pub fn new_basic(base_url: String, token: String) -> Result<Self, HaConfigError> {
-        Self::new(
-            base_url,
-            token,
-            Arc::new(AtomicBool::new(false)),
-            None,
-        )
+        Self::new(base_url, token, Arc::new(AtomicBool::new(false)), None)
     }
 
     /// Derives the WebSocket URL from the base URL.
@@ -126,8 +137,13 @@ mod tests {
     #[test]
     fn test_haconfig_url_helpers() {
         let dry_run = Arc::new(AtomicBool::new(false));
-        let config =
-            HaConfig::new("http://192.168.1.10:8123".into(), "token".into(), dry_run, None).unwrap();
+        let config = HaConfig::new(
+            "http://192.168.1.10:8123".into(),
+            "token".into(),
+            dry_run,
+            None,
+        )
+        .unwrap();
         assert_eq!(
             config.websocket_url(),
             "ws://192.168.1.10:8123/api/websocket"
@@ -135,8 +151,13 @@ mod tests {
         assert_eq!(config.rest_api_url(), "http://192.168.1.10:8123/api/");
 
         let dry_run_secure = Arc::new(AtomicBool::new(false));
-        let secure_config =
-            HaConfig::new("https://myha.duckdns.org".into(), "token".into(), dry_run_secure, None).unwrap();
+        let secure_config = HaConfig::new(
+            "https://myha.duckdns.org".into(),
+            "token".into(),
+            dry_run_secure,
+            None,
+        )
+        .unwrap();
         assert_eq!(
             secure_config.websocket_url(),
             "wss://myha.duckdns.org/api/websocket"
@@ -157,21 +178,36 @@ mod tests {
     #[test]
     fn test_haconfig_invalid_url() {
         let dry_run = Arc::new(AtomicBool::new(false));
-        let result = HaConfig::new("not a valid url".to_string(), "token".to_string(), dry_run, None);
+        let result = HaConfig::new(
+            "not a valid url".to_string(),
+            "token".to_string(),
+            dry_run,
+            None,
+        );
         assert!(matches!(result, Err(HaConfigError::InvalidUrl(_))));
     }
 
     #[test]
     fn test_haconfig_invalid_scheme() {
         let dry_run = Arc::new(AtomicBool::new(false));
-        let result = HaConfig::new("ws://localhost".to_string(), "token".to_string(), dry_run, None);
+        let result = HaConfig::new(
+            "ws://localhost".to_string(),
+            "token".to_string(),
+            dry_run,
+            None,
+        );
         assert!(matches!(result, Err(HaConfigError::InvalidUrlScheme(_))));
     }
 
     #[test]
     fn test_haconfig_empty_token() {
         let dry_run = Arc::new(AtomicBool::new(false));
-        let result = HaConfig::new("http://localhost".to_string(), "".to_string(), dry_run, None);
+        let result = HaConfig::new(
+            "http://localhost".to_string(),
+            "".to_string(),
+            dry_run,
+            None,
+        );
         assert!(matches!(result, Err(HaConfigError::EmptyToken)));
     }
 }

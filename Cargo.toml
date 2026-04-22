@@ -9,6 +9,10 @@ readme = "README.md"
 keywords = ["home-assistant", "iot", "async", "websocket"]
 categories = ["api-bindings", "asynchronous"]
 
+[features]
+default = []
+test-util = []
+
 [dependencies]
 chrono = { version = "0.4", features = ["serde"] }
 futures-util = "0.3.32"

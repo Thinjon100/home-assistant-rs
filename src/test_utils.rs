@@ -13,13 +13,19 @@ use crate::api::types::{HassConfig, HassEntity, HassPanels, HassServices};
 use crate::transport::types::protocol::WSEvent;
 
 /// A mock implementation of `HaApiProvider` for use in unit tests.
+///
+/// This allows testing automation logic without a live Home Assistant connection.
 pub struct MockHaApi {
+    /// The list of entities to return when `get_states` is called.
     pub states: Vec<HassEntity>,
+    /// A counter for how many times `get_state` has been called.
     pub get_state_call_count: Arc<AtomicUsize>,
+    /// The sender for broadcasting mock events.
     pub event_sender: broadcast::Sender<WSEvent>,
 }
 
 impl MockHaApi {
+    /// Creates a new `MockHaApi` with no initial states.
     pub fn new() -> (Self, broadcast::Sender<WSEvent>) {
         let (tx, _) = broadcast::channel(10);
         (
@@ -32,6 +38,7 @@ impl MockHaApi {
         )
     }
 
+    /// Creates a new `MockHaApi` pre-populated with the given states.
     pub fn with_states(states: Vec<HassEntity>) -> (Self, broadcast::Sender<WSEvent>) {
         let (tx, _) = broadcast::channel(10);
         (
@@ -101,7 +108,7 @@ impl HaApiProvider for MockHaApi {
 
     async fn get_state(&self, entity_id: &str) -> HaApiResult<HassEntity> {
         self.get_state_call_count.fetch_add(1, Ordering::SeqCst);
-        
+
         // Find the entity in the mock states, otherwise return a default
         if let Some(entity) = self.states.iter().find(|e| e.entity_id == entity_id) {
             return Ok(entity.clone());

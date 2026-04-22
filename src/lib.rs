@@ -1,3 +1,4 @@
+#![warn(missing_docs)]
 //! # home-assistant-rs
 //!
 //! A resilient, asynchronous Home Assistant client library for Rust.
@@ -13,26 +14,34 @@
 //! - [`HaConfig`]: Configuration for connecting to Home Assistant.
 
 #[macro_use]
+#[doc(hidden)]
 pub mod macros;
+/// API module.
 pub mod api;
+/// Config module.
 pub mod config;
+/// State module.
 pub mod state;
+/// Telemetry module.
 pub mod telemetry;
-pub mod transport;
-pub mod utils;
+#[cfg(feature = "test-util")]
 pub mod test_utils;
+/// Transport module.
+pub mod transport;
+/// Utils module.
+pub mod utils;
 
-pub use config::HaConfig;
-pub use transport::client::{HaWsClient, HaRestClient};
 pub use api::api::HaApi;
+pub use config::HaConfig;
 pub use state::vsr::{VirtualStateRegistry, VsrKey};
+pub use transport::client::{HaRestClient, HaWsClient};
 
 // Re-export dependencies for use in macros
 #[doc(hidden)]
 pub use async_stream;
 #[doc(hidden)]
+pub use chrono;
+#[doc(hidden)]
 pub use futures;
 #[doc(hidden)]
 pub use tokio;
-#[doc(hidden)]
-pub use chrono;

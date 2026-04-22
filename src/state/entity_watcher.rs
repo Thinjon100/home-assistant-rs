@@ -9,10 +9,15 @@ use crate::state::domains::domain::{DomainEntity, TryFromAttributes};
 use crate::state::error::CacheLayerError;
 use crate::state::error::HaStateResult;
 
+/// Watches for changes to a specific entity and yields the entity when it changes.
 pub struct EntityWatcher<T> {
+    /// The entity to watch.
     container: Arc<CachedEntity>,
+    /// The receiver for the change watcher.
     rx: watch::Receiver<()>,
+    /// Whether the initial value has been yielded.
     yielded_initial: bool,
+    /// The type of entity to watch.
     _phantom: PhantomData<T>,
 }
 
@@ -20,6 +25,7 @@ impl<T> EntityWatcher<T>
 where
     T: TryFromAttributes,
 {
+    /// Creates a new `EntityWatcher` that watches for changes to a specific entity.
     pub fn new(container: Arc<CachedEntity>, rx: watch::Receiver<()>) -> Self {
         Self {
             container,
@@ -29,6 +35,12 @@ where
         }
     }
 
+    /// Receives the next value from the watcher.
+    /// If the initial value has not been yielded, it will be yielded immediately.
+    /// Otherwise, the watcher will wait for a change to the entity state before yielding.
+    ///
+    /// # Errors
+    /// Returns an error if the cache channel is closed or if the entity state cannot be parsed as the specified type.
     pub async fn recv(&mut self) -> HaStateResult<DomainEntity<T>> {
         // Try to yield the initial value instantly from memory
         if !self.yielded_initial {
@@ -67,6 +79,7 @@ where
         }
     }
 
+    /// Converts the watcher into a stream that yields the entity when it changes.
     pub fn into_stream(mut self) -> impl Stream<Item = DomainEntity<T>> {
         stream! {
             loop {

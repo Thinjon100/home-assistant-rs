@@ -1,47 +1,57 @@
 use serde::Serialize;
 use serde_json::Value;
 
+/// Commands that can be sent to Home Assistant over the WebSocket connection.
 #[derive(Debug, Serialize)]
 #[serde(tag = "type")]
 #[serde(rename_all = "snake_case")]
 pub enum HaCommand {
-    // Serializes to: {"type": "fire_event", "event_type": "state_changed", "event_data": {"entity_id": "light.living_room_light", "old_state": {...}, "new_state": {...}}}
+    /// Fires an event to the Home Assistant event bus.
     FireEvent {
+        /// The name of the event type to fire.
         event_type: String,
+        /// Optional data associated with the event.
         #[serde(skip_serializing_if = "Option::is_none")]
         event_data: Option<Value>,
     },
 
-    // Serializes to: {"type": "get_config"}
+    /// Requests the current server configuration.
     GetConfig,
 
-    // Serializes to: {"type": "get_panels"}
+    /// Requests the list of configured panels.
     GetPanels,
 
-    // Serializes to: {"type": "get_states"}
+    /// Requests the current state of all entities.
     GetStates,
 
-    // Serializes to: {"type": "get_services"}
+    /// Requests the list of available services.
     GetServices,
 
-    // Serializes to: {"type": "subscribe_events", "event_type": "state_changed"}
+    /// Subscribes to events on the Home Assistant event bus.
     SubscribeEvents {
+        /// The type of events to subscribe to (e.g., "state_changed").
         event_type: String,
     },
 
-    // Serializes to: {"type": "unsubscribe_events", "subscription": 12345}
+    /// Unsubscribes from a previously established event subscription.
     UnsubscribeEvents {
+        /// The ID of the subscription to cancel.
         subscription: u64,
     },
 
-    // Serializes to: {"type": "call_service", "domain": "light", "service": "turn_on", ...}
+    /// Calls a service in Home Assistant.
     CallService {
+        /// The domain of the service (e.g., "light").
         domain: String,
+        /// The service name (e.g., "turn_on").
         service: String,
+        /// Optional data for the service call.
         #[serde(skip_serializing_if = "Option::is_none")]
         service_data: Option<Value>,
+        /// Optional target for the service call (e.g., entity IDs, area IDs).
         #[serde(skip_serializing_if = "Option::is_none")]
         target: Option<Value>,
+        /// Whether to return a response from the service call.
         #[serde(skip_serializing_if = "Option::is_none")]
         return_response: Option<bool>,
     },

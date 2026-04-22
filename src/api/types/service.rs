@@ -7,35 +7,44 @@ use std::fmt;
 ///
 /// This will get a dump of the current services in Home Assistant.
 /// [Fetch Services](https://developers.home-assistant.io/docs/api/websocket/#fetching-services)
+/// A collection of all available services in Home Assistant, grouped by domain.
+///
+/// See the [Home Assistant documentation](https://developers.home-assistant.io/docs/api/websocket/#fetching-services) for more details.
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct HassServices(pub Domain);
 
-/// This is part of HassServices
+/// A map of domain names to their associated services.
 pub type Domain = HashMap<String, ServiceName>;
 
-/// This is part of HassServices
+/// A map of service names to their service definitions.
 pub type ServiceName = HashMap<String, HassService>;
 
 /// This object represents the Home Assistant Service
 ///
 /// This will get a dump of the current services in Home Assistant.
 /// [Fetch Services](https://developers.home-assistant.io/docs/api/websocket/#fetching-services)
+/// Represents a single service definition in Home Assistant.
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct HassService {
+    /// The human-readable name of the service.
     pub name: Option<String>,
+    /// A description of what the service does.
     pub description: Option<String>,
+    /// The fields (arguments) accepted by the service.
     pub fields: FieldName,
-    //pub response: Option<bool>,
 }
 
-/// This is part of HassService
+/// A map of field names to their definitions.
 pub type FieldName = HashMap<String, Field>;
 
-///This is part of HassService
+/// Represents a single field (argument) in a service call.
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct Field {
+    /// The human-readable name of the field.
     pub name: Option<String>,
+    /// A description of what the field is used for.
     pub description: Option<String>,
+    /// An example value for the field.
     pub example: Option<Value>,
 }
 
@@ -85,10 +94,12 @@ impl fmt::Display for HassService {
 }
 
 impl HassServices {
+    /// Returns a list of all available domains.
     pub fn list_domains(&self) -> Vec<String> {
         self.0.keys().cloned().collect()
     }
 
+    /// Returns a list of all services available in the specified domain.
     pub fn list_services(&self, user_provided_domain: &str) -> Option<Vec<(String, &HassService)>> {
         self.0.get(user_provided_domain).map(|service_name| {
             service_name

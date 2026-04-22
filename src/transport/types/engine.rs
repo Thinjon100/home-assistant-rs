@@ -7,9 +7,13 @@ use crate::transport::types::protocol::WSEvent;
 /// The connection state exposed to the outside world
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HaConnectionState {
+    /// Disconnected state.
     Disconnected,
+    /// Connecting state.
     Connecting,
+    /// Authenticating state.
     Authenticating,
+    /// Connected state.
     Connected,
 }
 

@@ -1,21 +1,24 @@
 use serde::Serialize;
 
 #[derive(Debug, Clone, Default, Serialize)]
+/// Home Assistant service target.
 pub struct HaServiceTarget {
+    /// Entity IDs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub entity_id: Vec<String>,
-
+    /// Device IDs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub device_id: Vec<String>,
-
+    /// Area IDs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub area_id: Vec<String>,
-
+    /// Label IDs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub label_id: Vec<String>,
 }
 
 impl HaServiceTarget {
+    /// Creates a new `HaServiceTarget`.
     pub fn new() -> Self {
         Self::default()
     }
@@ -36,16 +39,19 @@ impl HaServiceTarget {
         }
     }
 
+    /// Adds an entity ID to the target.
     pub fn add_entity(mut self, id: impl Into<String>) -> Self {
         self.entity_id.push(id.into());
         self
     }
 
+    /// Adds a device ID to the target.
     pub fn add_device(mut self, id: impl Into<String>) -> Self {
         self.device_id.push(id.into());
         self
     }
 
+    /// Adds an area ID to the target.
     pub fn add_area(mut self, id: impl Into<String>) -> Self {
         self.area_id.push(id.into());
         self

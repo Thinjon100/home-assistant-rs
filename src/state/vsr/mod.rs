@@ -9,11 +9,13 @@ use tracing::{debug, error, info};
 
 use crate::state::error::{CacheLayerError, HaStateResult};
 
-pub mod key;
+/// Converters module.
 pub(crate) mod converters;
+/// Key module.
+pub mod key;
 
-pub use key::VsrKey;
 use converters::VsrConverters;
+pub use key::VsrKey;
 
 /// The VirtualStateRegistry is a centralized, type-safe store for global reactive state.
 ///
@@ -34,6 +36,7 @@ pub struct VirtualStateRegistry {
 }
 
 impl VirtualStateRegistry {
+    /// Creates a new `VirtualStateRegistry`.
     pub fn new() -> Self {
         Self {
             senders: Arc::new(RwLock::new(HashMap::new())),
@@ -137,6 +140,7 @@ impl VirtualStateRegistry {
         Ok((tx_arc, rx))
     }
 
+    /// Gets a value from the registry by typed key.
     pub async fn get<T>(&self, key: VsrKey<T>) -> HaStateResult<Option<T>>
     where
         T: Serialize + DeserializeOwned + PartialEq + Clone + Send + Sync + Debug + 'static,
@@ -144,6 +148,7 @@ impl VirtualStateRegistry {
         self.get_raw(key.path).await
     }
 
+    /// Gets a value from the registry by string path.
     pub async fn get_raw<T>(&self, key: &str) -> HaStateResult<Option<T>>
     where
         T: Serialize + DeserializeOwned + PartialEq + Clone + Send + Sync + 'static,
@@ -152,6 +157,7 @@ impl VirtualStateRegistry {
         Ok(rx.borrow().clone())
     }
 
+    /// Sets a value in the registry by typed key.
     pub async fn set<T>(&self, key: VsrKey<T>, value: T) -> HaStateResult<()>
     where
         T: Serialize + DeserializeOwned + PartialEq + Clone + Send + Sync + Debug + 'static,
@@ -159,6 +165,7 @@ impl VirtualStateRegistry {
         self.set_raw(key.path, value).await
     }
 
+    /// Sets a value in the registry by string path, wrapping the value in an Option.
     pub async fn set_raw<T>(&self, key: &str, value: T) -> HaStateResult<()>
     where
         T: Serialize + DeserializeOwned + PartialEq + Clone + Send + Sync + Debug + 'static,
@@ -166,6 +173,7 @@ impl VirtualStateRegistry {
         self.set_opt_raw(key, Some(value)).await
     }
 
+    /// Sets an optional value in the registry by typed key
     pub async fn set_opt<T>(&self, key: VsrKey<T>, value: Option<T>) -> HaStateResult<()>
     where
         T: Serialize + DeserializeOwned + PartialEq + Clone + Send + Sync + Debug + 'static,
@@ -173,6 +181,7 @@ impl VirtualStateRegistry {
         self.set_opt_raw(key.path, value).await
     }
 
+    /// Sets an optional value in the registry by string path
     pub async fn set_opt_raw<T>(&self, key: &str, value: Option<T>) -> HaStateResult<()>
     where
         T: Serialize + DeserializeOwned + PartialEq + Clone + Send + Sync + Debug + 'static,
@@ -194,6 +203,7 @@ impl VirtualStateRegistry {
         Ok(())
     }
 
+    /// Binds a stream to a typed key, automatically updating the registry when the stream emits new values.
     pub async fn bind<S, T>(&self, key: VsrKey<T>, stream: S) -> HaStateResult<()>
     where
         S: futures::Stream<Item = T> + Send + 'static,
@@ -202,6 +212,7 @@ impl VirtualStateRegistry {
         self.bind_raw(key.path, stream).await
     }
 
+    /// Binds a stream to a string path, automatically updating the registry when the stream emits new values.
     pub async fn bind_raw<S, T>(&self, key: &str, stream: S) -> HaStateResult<()>
     where
         S: futures::Stream<Item = T> + Send + 'static,
@@ -242,6 +253,7 @@ impl VirtualStateRegistry {
         Ok(())
     }
 
+    /// Watches a typed key for changes, returning a stream of updated values.
     pub async fn watcher<T>(
         &self,
         key: VsrKey<T>,
@@ -252,6 +264,7 @@ impl VirtualStateRegistry {
         self.watcher_raw(key.path).await
     }
 
+    /// Watches a string path for changes, returning a stream of updated values.
     pub async fn watcher_raw<T>(
         &self,
         key: &str,
@@ -276,10 +289,12 @@ impl VirtualStateRegistry {
         })
     }
 
+    /// Returns a list of all keys in the registry.
     pub async fn get_all_keys(&self) -> Vec<String> {
         self.receivers.read().await.keys().cloned().collect()
     }
 
+    /// Gets a value from the registry as JSON.
     pub async fn get_as_json(&self, key: &str) -> HaStateResult<serde_json::Value> {
         let receivers = self.receivers.read().await;
         let converters = self.converters.read().await;
@@ -294,6 +309,7 @@ impl VirtualStateRegistry {
         }
     }
 
+    /// Sets a value in the registry from JSON.
     pub async fn set_from_json(&self, key: &str, value: serde_json::Value) -> HaStateResult<()> {
         let senders = self.senders.read().await;
         let converters = self.converters.read().await;

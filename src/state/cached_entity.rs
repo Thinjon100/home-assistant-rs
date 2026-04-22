@@ -8,9 +8,13 @@ use crate::{
     },
 };
 
+/// A cached entity that can be updated and retrieved as a specific domain type.
 pub struct CachedEntity {
+    /// The Home Assistant ID of the entity.
     pub entity_id: String,
+    /// The current state of the entity.
     state: RwLock<Option<HassEntity>>,
+    /// A watcher that can be used to notify listeners of changes to the entity state.
     pub watcher: watch::Sender<()>,
 }
 
@@ -35,6 +39,7 @@ impl CachedEntity {
         }
     }
 
+    /// Applies a state update, overwriting any existing state and notifying watchers.
     pub async fn apply_update(&self, new_state: HassEntity) {
         let mut write_guard = self.state.write().await;
 
@@ -62,6 +67,8 @@ impl CachedEntity {
         }
     }
 
+    /// Gets the entity and attempts to parse it as a specific domain type.
+    /// Returns an error if the entity is not present or if the attributes cannot be parsed.
     pub async fn get_as<T>(&self) -> HaStateResult<DomainEntity<T>>
     where
         T: TryFromAttributes,
@@ -72,6 +79,8 @@ impl CachedEntity {
         DomainEntity::from_hass_entity(entity.clone())
     }
 
+    /// Attempts to get the entity as a specific domain type, falling back to a fetcher if the entity is not present.
+    /// If the entity is present but cannot be parsed as the specified type, the fetcher is also called.
     pub async fn get_or_fetch_as<T, F, Fut>(&self, fetcher: F) -> HaStateResult<DomainEntity<T>>
     where
         T: TryFromAttributes,
@@ -99,6 +108,7 @@ impl CachedEntity {
         Ok(parsed_domain_entity)
     }
 
+    /// Gets the raw entity state without parsing it as a specific domain type.
     pub async fn get_state(&self) -> Option<HassEntity> {
         self.state.read().await.clone()
     }
@@ -138,15 +148,29 @@ mod tests {
         let older = now - chrono::Duration::seconds(10);
         let state2 = mock_entity("light.test", "off", older);
         assert!(!entity.update_if_newer(state2).await);
-        
+
         // 3. Verify state remains state1
-        assert_eq!(entity.get_as::<crate::state::domains::light::LightAttributes>().await.unwrap().state, "on");
+        assert_eq!(
+            entity
+                .get_as::<crate::state::domains::light::LightAttributes>()
+                .await
+                .unwrap()
+                .state,
+            "on"
+        );
 
         // 4. Newer update (should be applied)
         let newer = now + chrono::Duration::seconds(10);
         let state3 = mock_entity("light.test", "off", newer);
         assert!(entity.update_if_newer(state3).await);
-        assert_eq!(entity.get_as::<crate::state::domains::light::LightAttributes>().await.unwrap().state, "off");
+        assert_eq!(
+            entity
+                .get_as::<crate::state::domains::light::LightAttributes>()
+                .await
+                .unwrap()
+                .state,
+            "off"
+        );
     }
 
     #[tokio::test]
@@ -162,7 +186,9 @@ mod tests {
             Ok(mock_entity("light.test", "off", now))
         };
 
-        let result = entity.get_or_fetch_as::<crate::state::domains::light::LightAttributes, _, _>(fetcher).await;
+        let result = entity
+            .get_or_fetch_as::<crate::state::domains::light::LightAttributes, _, _>(fetcher)
+            .await;
         assert!(result.is_ok());
         assert_eq!(result.unwrap().state, "on");
     }

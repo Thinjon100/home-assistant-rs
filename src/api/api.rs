@@ -17,11 +17,19 @@ use crate::transport::HaEngineError;
 use crate::transport::client::{HaRestClient, HaWsClient};
 use crate::utils::append_id_to_payload;
 
+/// A subscription handle for Home Assistant events.
 pub struct HaEventSubscription {
+    /// The unique subscription ID.
     pub id: u64,
+    /// The stream receiver for events.
     pub receiver: HaEventReceiver,
 }
 
+/// The high-level API for interacting with Home Assistant.
+///
+/// This struct combines WebSocket and REST capabilities and provides
+/// a strongly-typed interface for common operations like fetching states
+/// and calling services.
 pub struct HaApi {
     ws_client: Arc<dyn HaWsTransport>,
     rest_client: Arc<dyn HaRestTransport>,
@@ -30,6 +38,14 @@ pub struct HaApi {
 }
 
 impl HaApi {
+    /// Creates a new HaApi instance.
+    ///
+    /// # Arguments
+    ///
+    /// * `ws_client` - The WebSocket transport to use for communication.
+    /// * `rest_client` - The REST transport to use for communication.
+    /// * `dry_run` - Whether to use dry run mode.
+    /// * `telemetry` - Optional telemetry handle.
     pub fn new(
         ws_client: Arc<dyn HaWsTransport>,
         rest_client: Arc<dyn HaRestTransport>,
@@ -44,6 +60,9 @@ impl HaApi {
         }
     }
 
+    /// Connects to Home Assistant and returns a high-level API instance.
+    ///
+    /// This is the primary way to initialize the library.
     pub async fn connect(config: &HaConfig) -> HaApiResult<Self> {
         let ws_client = HaWsClient::connect(config).await?;
         let rest_client = HaRestClient::new(config);
@@ -76,15 +95,24 @@ impl HaApi {
     }
 }
 
+/// Core trait providing access to Home Assistant API operations.
 #[async_trait]
 pub trait HaApiProvider: Send + Sync {
+    /// Fires an event to the Home Assistant event bus.
     async fn fire_event(&self, event_type: &str, event_data: Option<Value>) -> HaApiResult<()>;
+    /// Fetches the current state of all entities.
     async fn get_states(&self) -> HaApiResult<Vec<HassEntity>>;
+    /// Fetches the Home Assistant server configuration.
     async fn get_config(&self) -> HaApiResult<HassConfig>;
+    /// Fetches the list of available services.
     async fn get_services(&self) -> HaApiResult<HassServices>;
+    /// Fetches the list of available panels.
     async fn get_panels(&self) -> HaApiResult<HassPanels>;
+    /// Subscribes to events of a specific type.
     async fn subscribe_events(&self, event_type: &str) -> HaApiResult<HaEventSubscription>;
+    /// Unsubscribes from events using a previously obtained subscription token.
     async fn unsubscribe_events(&self, sub_token: &HaEventSubscription) -> HaApiResult<()>;
+    /// Calls a Home Assistant service.
     async fn call_service(
         &self,
         domain: &str,
@@ -92,6 +120,7 @@ pub trait HaApiProvider: Send + Sync {
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaApiResult<()>;
+    /// Calls a service and returns the raw JSON response.
     async fn call_service_with_response_raw(
         &self,
         domain: &str,
@@ -99,9 +128,11 @@ pub trait HaApiProvider: Send + Sync {
         service_data: Option<Value>,
         target: Option<Value>,
     ) -> HaApiResult<Value>;
+    /// Fetches the state of a single entity.
     async fn get_state(&self, entity_id: &str) -> HaApiResult<HassEntity>;
 }
 
+/// Trait for generic HaApiProvider implementations.
 #[async_trait]
 pub trait HaApiProviderGenerics: HaApiProvider {
     /// Helper for calling a service that returns a response, with automatic deserialization.
@@ -140,7 +171,9 @@ impl HaApiProvider for HaApi {
 
     async fn get_states(&self) -> HaApiResult<Vec<HassEntity>> {
         let start = std::time::Instant::now();
-        let result = self.execute_ws_command::<Vec<HassEntity>>(&HaCommand::GetStates).await;
+        let result = self
+            .execute_ws_command::<Vec<HassEntity>>(&HaCommand::GetStates)
+            .await;
         let duration = start.elapsed();
 
         if let Some(telemetry) = &self.telemetry {
@@ -148,7 +181,7 @@ impl HaApiProvider for HaApi {
                 Ok(states) => states.len() as i64,
                 Err(_) => -1,
             };
-            
+
             telemetry.record_api_call("get_states", duration.as_millis() as u64, count);
         }
 

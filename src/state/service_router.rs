@@ -31,8 +31,10 @@ pub enum EffectStatus {
     Stable,
 }
 
+/// A trait for handling service calls to Home Assistant.
 #[async_trait]
 pub trait ServiceCallHandler: Send + Sync {
+    /// Calls a service in Home Assistant.
     async fn call_service(
         &self,
         domain: &str,
@@ -42,6 +44,7 @@ pub trait ServiceCallHandler: Send + Sync {
         target: Option<Value>,
     ) -> HaApiResult<()>;
 
+    /// Calls a service in Home Assistant and returns the response.
     async fn call_service_with_response(
         &self,
         domain: &str,
@@ -52,6 +55,8 @@ pub trait ServiceCallHandler: Send + Sync {
     ) -> HaStateResult<Value>;
 }
 
+/// A service router that can call services in Home Assistant.
+/// It uses a `ServiceCallHandler` trait to abstract the underlying API implementation.
 #[derive(Clone)]
 pub struct ServiceRouter {
     api: Arc<dyn HaApiProvider>,
@@ -75,6 +80,7 @@ pub struct ServiceRouter {
 }
 
 impl ServiceRouter {
+    /// Creates a new `ServiceRouter`.
     pub fn new(
         api: Arc<dyn HaApiProvider>,
         vsr: VirtualStateRegistry,
@@ -107,50 +113,75 @@ impl ServiceRouter {
         })
     }
 
+    /// Returns a reference to the climate services.
     pub fn climate(&self) -> Arc<ClimateServices> {
         self.climate_svc.clone()
     }
 
+    /// Returns a reference to the fan services.
     pub fn fan(&self) -> Arc<FanServices> {
         self.fan_svc.clone()
     }
 
+    /// Returns a reference to the input boolean services.
     pub fn input_boolean(&self) -> Arc<InputBooleanServices> {
         self.input_boolean_svc.clone()
     }
 
+    /// Returns a reference to the input number services.
     pub fn input_number(&self) -> Arc<InputNumberServices> {
         self.input_number_svc.clone()
     }
 
+    /// Returns a reference to the input text services.
     pub fn input_text(&self) -> Arc<InputTextServices> {
         self.input_text_svc.clone()
     }
 
+    /// Returns a reference to the light services.
     pub fn light(&self) -> Arc<LightServices> {
         self.light_svc.clone()
     }
 
+    /// Returns a reference to the lock services.
     pub fn lock(&self) -> Arc<LockServices> {
         self.lock_svc.clone()
     }
 
+    /// Returns a reference to the notify services.
     pub fn notify(&self) -> Arc<NotifyServices> {
         self.notify_svc.clone()
     }
 
+    /// Returns a reference to the select services.
     pub fn select(&self) -> Arc<SelectServices> {
         self.select_svc.clone()
     }
 
+    /// Returns a reference to the switch services.
     pub fn switch(&self) -> Arc<SwitchServices> {
         self.switch_svc.clone()
     }
 
+    /// Returns a reference to the weather services.
     pub fn weather(&self) -> Arc<WeatherServices> {
         self.weather_svc.clone()
     }
 
+    /// Calls a service in Home Assistant.
+    ///
+    /// It will check if the effect is enabled in the Virtual State Registry before calling the service.
+    /// If the effect is not enabled, it will not call the service.
+    ///
+    /// # Parameters
+    /// * `domain` - The domain of the service to call.
+    /// * `service` - The name of the service to call.
+    /// * `status` - The lifecycle status of the effect.
+    /// * `service_data` - The data to pass to the service.
+    /// * `target` - The target of the service.
+    ///
+    /// # Errors
+    /// Returns an error if the effect is not enabled or if the service call fails.
     pub async fn call_service(
         &self,
         domain: &str,
@@ -181,6 +212,20 @@ impl ServiceRouter {
             .await
     }
 
+    /// Calls a service in Home Assistant and returns the response.
+    ///
+    /// It will check if the effect is enabled in the Virtual State Registry before calling the service.
+    /// If the effect is not enabled, it will not call the service.
+    ///
+    /// # Parameters
+    /// * `domain` - The domain of the service to call.
+    /// * `service` - The name of the service to call.
+    /// * `status` - The lifecycle status of the effect.
+    /// * `service_data` - The data to pass to the service.
+    /// * `target` - The target of the service.
+    ///
+    /// # Errors
+    /// Returns an error if the effect is not enabled or if the service call fails.
     pub async fn call_service_with_response(
         &self,
         domain: &str,

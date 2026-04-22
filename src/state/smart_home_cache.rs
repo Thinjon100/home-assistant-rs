@@ -23,14 +23,22 @@ pub struct SmartHomeCache {
     api: Arc<dyn HaApiProvider>,
 }
 
+/// Handles for the synchronization loops.
 pub struct SyncHandles {
+    /// Handle for the polling loop.
     pub poll_handle: tokio::task::JoinHandle<()>,
+    /// Handle for the event loop.
     pub event_handle: tokio::task::JoinHandle<()>,
 }
 
 impl SmartHomeCache {
+    /// The interval for polling the cache.
     const REFRESH_INTERVAL: Duration = Duration::from_secs(600);
 
+    /// Creates a new `SmartHomeCache`.
+    ///
+    /// # Parameters
+    /// * `api` - The Home Assistant API provider.
     pub fn new(api: Arc<dyn HaApiProvider>) -> Self {
         Self {
             entities: Arc::new(DashMap::new()),
@@ -38,6 +46,13 @@ impl SmartHomeCache {
         }
     }
 
+    /// Initializes the `SmartHomeCache` with the given configuration.
+    ///
+    /// # Parameters
+    /// * `config` - The Home Assistant configuration.
+    ///
+    /// # Returns
+    /// A tuple containing the `SmartHomeCache` and the `SyncHandles`.
     pub async fn initialize(config: &HaConfig) -> HaStateResult<(Self, SyncHandles)> {
         let api = HaApi::connect(&config).await?;
         let cache = Self::new(Arc::new(api));
@@ -57,6 +72,14 @@ impl SmartHomeCache {
         Ok((cache, handles))
     }
 
+    /// Starts the synchronization loops.
+    ///
+    /// This method starts two background tasks:
+    /// - A polling loop that periodically refreshes the cache.
+    /// - An event loop that listens for state changes from Home Assistant.
+    ///
+    /// # Returns
+    /// A `SyncHandles` struct containing the handles for the two tasks.
     pub async fn start_sync_loops(&self) -> HaStateResult<SyncHandles> {
         let cache_clone = self.clone();
         let poll_handle = tokio::spawn(async move {
@@ -108,6 +131,15 @@ impl SmartHomeCache {
         })
     }
 
+    /// Gets a reference to the `CachedEntity` for the given entity ID.
+    ///
+    /// If the entity ID is not found, it will be created and inserted into the cache.
+    ///
+    /// # Parameters
+    /// * `entity_id` - The ID of the entity to get.
+    ///
+    /// # Returns
+    /// A reference to the `CachedEntity`.
     pub fn get_container(&self, entity_id: &str) -> Arc<CachedEntity> {
         self.entities
             .entry(entity_id.to_string())
@@ -116,6 +148,18 @@ impl SmartHomeCache {
             .clone()
     }
 
+    /// Gets the `DomainEntity` for the given entity ID and domain type.
+    ///
+    /// This method will try to fetch the entity from the cache and if it fails, it will fetch it from the API.
+    ///
+    /// # Parameters
+    /// * `entity_id` - The ID of the entity to get.
+    ///
+    /// # Returns
+    /// A `DomainEntity` containing the entity data if the entity is found and the domain type is correct.
+    ///
+    /// # Errors
+    /// Returns an error if the entity is not found or if the domain type is incorrect.
     pub async fn get<T>(&self, entity_id: &str) -> HaStateResult<DomainEntity<T>>
     where
         T: TryFromAttributes,
@@ -135,6 +179,18 @@ impl SmartHomeCache {
         container.get_or_fetch_as(fetcher).await
     }
 
+    /// Gets a watcher for the given entity ID and domain type.
+    ///
+    /// This method will try to fetch the entity from the cache and if it fails, it will fetch it from the API.
+    ///
+    /// # Parameters
+    /// * `entity_id` - The ID of the entity to get.
+    ///
+    /// # Returns
+    /// An `EntityWatcher` containing the entity data if the entity is found and the domain type is correct.
+    ///
+    /// # Errors
+    /// Returns an error if the entity is not found or if the domain type is incorrect.
     pub fn watcher<T>(&self, entity_id: &str) -> EntityWatcher<T>
     where
         T: TryFromAttributes,
@@ -145,14 +201,25 @@ impl SmartHomeCache {
         EntityWatcher::new(container, rx)
     }
 
+    /// Returns a reference to the `HaApiProvider`.
     pub fn api(&self) -> Arc<dyn HaApiProvider> {
         self.api.clone()
     }
 
+    /// Returns a vector of all entity IDs in the cache.
     pub fn get_entity_ids(&self) -> Vec<String> {
         self.entities.iter().map(|kv| kv.key().clone()).collect()
     }
 
+    /// Returns a reference to the `HassEntity` for the given entity ID.
+    ///
+    /// If the entity ID is not found, it will return `None`.
+    ///
+    /// # Parameters
+    /// * `entity_id` - The ID of the entity to get.
+    ///
+    /// # Returns
+    /// A reference to the `HassEntity`.
     pub async fn get_entity(&self, entity_id: &str) -> Option<crate::api::types::HassEntity> {
         if let Some(container) = self.entities.get(entity_id) {
             container.get_state().await

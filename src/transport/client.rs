@@ -17,6 +17,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use tracing::info;
 
+/// A lower-level WebSocket client for Home Assistant.
+///
+/// This client manages the background engine, authentication, and message ID tracking.
+/// It is typically used via the higher-level `HaApi` wrapper.
 #[derive(Clone)]
 pub struct HaWsClient {
     command_tx: mpsc::Sender<TransportControl>,
@@ -25,6 +29,9 @@ pub struct HaWsClient {
 }
 
 impl HaWsClient {
+    /// Connects to the Home Assistant WebSocket API and starts the background engine.
+    ///
+    /// This method will block until the initial authentication handshake is complete.
     pub async fn connect(config: &HaConfig) -> HaResult<Self> {
         info!("Initializing Home Assistant WebSocket Client...");
 
@@ -76,8 +83,9 @@ impl HaWsClient {
         self.next_id.fetch_add(1, Ordering::SeqCst)
     }
 
-    /// Generates a unique ID, packages the command, creates a oneshot channel,
-    /// sends it to the engine, and awaits ONLY the initial response.
+    /// Sends a serializable command to Home Assistant and awaits the response.
+    ///
+    /// Returns the unique command ID and the raw JSON response.
     pub async fn send_command<T: Serialize>(&self, command: T) -> HaResult<(u64, Value)> {
         if *self.state_rx.borrow() != HaConnectionState::Connected {
             return Err(HaEngineError::ConnectionFailed { url: "N/A".into() });
@@ -180,6 +188,7 @@ pub struct HaRestClient {
 }
 
 impl HaRestClient {
+    /// Creates a new REST client using the provided configuration.
     pub fn new(config: &HaConfig) -> Self {
         let mut headers = header::HeaderMap::new();
         let mut auth_value = header::HeaderValue::from_str(&format!("Bearer {}", config.token))
@@ -202,6 +211,7 @@ impl HaRestClient {
         }
     }
 
+    /// Performs a GET request to the Home Assistant API.
     pub async fn get(&self, path: &str) -> HaResult<String> {
         let url = format!(
             "{}{}",
@@ -214,6 +224,7 @@ impl HaRestClient {
         Ok(response.text().await?)
     }
 
+    /// Performs a POST request to the Home Assistant API.
     pub async fn post(&self, path: &str, body: &str) -> HaResult<String> {
         let url = format!(
             "{}{}",

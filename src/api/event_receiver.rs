@@ -5,11 +5,16 @@ use crate::api::error::{HaApiError, HaApiResult};
 use crate::api::types::HassEvent;
 use crate::transport::types::protocol::WSEvent;
 
+/// A specialized receiver for Home Assistant events.
+///
+/// This wraps a broadcast receiver and automatically deserializes the incoming
+/// WebSocket messages into strongly-typed `HassEvent` objects.
 pub struct HaEventReceiver {
     inner: broadcast::Receiver<WSEvent>,
 }
 
 impl HaEventReceiver {
+    /// Creates a new `HaEventReceiver` from a raw broadcast receiver.
     pub fn new(receiver: broadcast::Receiver<WSEvent>) -> Self {
         Self { inner: receiver }
     }
