@@ -1,5 +1,7 @@
 // --- Debug Helpers ---
+// These macros assist in implementing core::fmt::Debug for domain attributes.
 
+/// Appends an `Option<T>` field to a Debug struct builder only if it contains a value.
 macro_rules! debug_option {
     ($builder:expr, $source:expr, $field:ident) => {
         if let Some(ref val) = $source.$field {
@@ -8,6 +10,7 @@ macro_rules! debug_option {
     };
 }
 
+/// Appends a `Vec<T>` field to a Debug struct builder only if it is not empty.
 macro_rules! debug_vec {
     ($builder:expr, $source:expr, $field:ident) => {
         if !$source.$field.is_empty() {
@@ -17,7 +20,9 @@ macro_rules! debug_vec {
 }
 
 // --- Attribute Parsing Helpers ---
+// These macros assist in parsing the raw JSON attributes from Home Assistant.
 
+/// Extracts a string field from JSON attributes and converts it to a `String`.
 macro_rules! parse_string {
     ($attributes:expr, $field:ident) => {
         $attributes
@@ -27,6 +32,7 @@ macro_rules! parse_string {
     };
 }
 
+/// Extracts a string field from JSON attributes and converts it to an Enum using `From<&str>`.
 macro_rules! parse_enum {
     ($attributes:expr, $field:ident) => {
         $attributes
@@ -36,6 +42,7 @@ macro_rules! parse_enum {
     };
 }
 
+/// Extracts a `u64` field from JSON attributes and casts it to a specific numeric type.
 macro_rules! parse_u64_as {
     ($attributes:expr, $field:ident, $type:ty) => {
         $attributes
@@ -45,12 +52,14 @@ macro_rules! parse_u64_as {
     };
 }
 
+/// Extracts an `f64` field from JSON attributes.
 macro_rules! parse_f64 {
     ($attributes:expr, $field:ident) => {
         $attributes.get(stringify!($field)).and_then(|v| v.as_f64())
     };
 }
 
+/// Extracts an ISO 8601 string from JSON attributes and parses it as a UTC DateTime.
 macro_rules! parse_datetime {
     ($attributes:expr, $field:ident) => {
         $attributes
@@ -63,6 +72,7 @@ macro_rules! parse_datetime {
     };
 }
 
+/// Extracts an array of strings from JSON attributes and converts it to a `Vec<String>`.
 macro_rules! parse_string_vec {
     ($attributes:expr, $field:ident) => {
         $attributes
@@ -77,6 +87,7 @@ macro_rules! parse_string_vec {
     };
 }
 
+/// Extracts an array of strings from JSON attributes and converts it to a `Vec<Enum>` using `From<&str>`.
 macro_rules! parse_enum_vec {
     ($attributes:expr, $field:ident) => {
         $attributes
