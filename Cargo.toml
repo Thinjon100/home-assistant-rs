@@ -1,0 +1,32 @@
+[package]
+name = "home-assistant-rs"
+version = "0.1.0"
+edition = "2024"
+description = "A resilient, asynchronous Home Assistant client library for Rust."
+license = "MIT"
+repository = "https://github.com/Thinjon100/home-assistant-rs"
+readme = "README.md"
+keywords = ["home-assistant", "iot", "async", "websocket"]
+categories = ["api-bindings", "asynchronous"]
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+futures-util = "0.3.32"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.149", features = ["raw_value"] }
+thiserror = "2.0.18"
+tokio = { version = "1.50.0", features = ["net", "sync", "time", "rt", "rt-multi-thread", "macros"] }
+tokio-rustls = "0.26.4"
+tokio-tungstenite = { version = "0.28.0", features = ["rustls-tls-native-roots"] }
+reqwest = { version = "0.12.12", default-features = false, features = ["json", "rustls-tls"] }
+tracing = { version = "0.1", features = ["attributes"] }
+url = "2.5.8"
+dashmap = "6.1.0"
+futures = "0.3.32"
+async-stream = "0.3.6"
+async-trait = "0.1.89"
+function_name = "0.3.0"
+
+[dev-dependencies]
+mockall = "0.13"
+tracing-subscriber = "0.3"
