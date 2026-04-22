@@ -1,9 +1,8 @@
 use serde::Serialize;
 use serde_json::Value;
-use std::sync::Arc;
 
 use crate::state::error::HaStateResult;
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
+use crate::state::service_router::EffectStatus;
 
 /// A builder for constructing rich Home Assistant notifications.
 ///
@@ -56,26 +55,19 @@ impl NotifyMessage {
     }
 }
 
-/// Note: This domain is different from others. It doesn't have entities.
-/// It has services that are dynamically generated based on the notifier name.
+// Note: This domain is different from others. It doesn't have entities.
+// It has services that are dynamically generated based on the notifier name.
 
-/// Service calls for the notification domain.
-///
-/// Note: Unlike most domains, `notify` uses dynamically generated service names
-/// based on the configured notifiers in Home Assistant (e.g., `mobile_app_my_phone`).
-pub struct NotifyServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for the notification domain.
+    ///
+    /// Note: Unlike most domains, `notify` uses dynamically generated service names
+    /// based on the configured notifiers in Home Assistant (e.g., `mobile_app_my_phone`).
+    NotifyServices,
+    "notify"
+);
 
 impl NotifyServices {
-    /// Creates a new instance of [`NotifyServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
 
     /// Sends a notification using a specific notifier service.
     ///
@@ -100,7 +92,7 @@ impl NotifyServices {
 
         self.handler
             .call_service(
-                "notify",
+                self.domain(),
                 notifier_name, // The dynamically generated service name!
                 EffectStatus::Stable,
                 Some(payload),

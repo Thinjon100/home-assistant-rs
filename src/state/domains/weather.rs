@@ -1,12 +1,16 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::HashMap, fmt, sync::Arc};
+use std::collections::HashMap;
+use std::fmt;
+
+use crate::state::{
+    error::HaStateResult,
+    service_router::EffectStatus,
+    target::HaServiceTarget,
+};
+use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
-use crate::state::error::HaStateResult;
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
-use crate::state::target::HaServiceTarget;
-use function_name::named;
 
 /// Represents the current weather condition.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
@@ -285,27 +289,16 @@ pub struct ForecastResponse {
     pub forecast: Vec<ForecastItem>,
 }
 
-/// Service calls for weather entities.
-pub struct WeatherServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for weather entities.
+    WeatherServices,
+    "weather"
+);
 
 /// A map of entity IDs to their respective forecast responses.
 pub type WeatherGetForecastsResponse = HashMap<String, ForecastResponse>;
 
 impl WeatherServices {
-    /// Creates a new instance of [`WeatherServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "weather"
-    }
 
     /// Requests weather forecasts for the targeted entities.
     ///

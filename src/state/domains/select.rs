@@ -1,10 +1,12 @@
-use crate::state::error::HaStateResult;
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
-use crate::state::target::HaServiceTarget;
-use function_name::named;
 use serde_json::{Value, json};
 use std::fmt;
-use std::sync::Arc;
+
+use crate::state::{
+    error::HaStateResult,
+    service_router::EffectStatus,
+    target::HaServiceTarget,
+};
+use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
@@ -55,24 +57,13 @@ impl fmt::Debug for SelectAttributes {
 /// A type alias for a select entity.
 pub type SelectEntity = DomainEntity<SelectAttributes>;
 
-/// Service calls for select entities.
-pub struct SelectServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for select entities.
+    SelectServices,
+    "select"
+);
 
 impl SelectServices {
-    /// Creates a new instance of [`SelectServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "select"
-    }
 
     /// Selects a specific option by name.
     ///

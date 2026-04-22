@@ -1,11 +1,7 @@
 use serde_json::{Value, json};
-use std::{fmt, sync::Arc};
+use std::fmt;
 
-use crate::state::{
-    error::HaStateResult,
-    service_router::{EffectStatus, ServiceCallHandler},
-    target::HaServiceTarget,
-};
+use crate::state::{error::HaStateResult, service_router::EffectStatus, target::HaServiceTarget};
 use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
@@ -322,26 +318,13 @@ impl fmt::Debug for ClimateAttributes {
 /// A type alias for a climate entity.
 pub type ClimateEntity = DomainEntity<ClimateAttributes>;
 
-/// Service calls for climate entities.
-pub struct ClimateServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for climate entities.
+    ClimateServices,
+    "climate"
+);
 
 impl ClimateServices {
-    /// Creates a new climate services instance.
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    /// Returns the domain of the service calls.
-    fn domain(&self) -> &'static str {
-        "climate"
-    }
-
     /// Sets the target temperature or temperature range of the climate entity target(s).
     ///
     /// This service allows setting a single target temperature or a range (high/low).

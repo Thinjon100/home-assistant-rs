@@ -1,10 +1,9 @@
 use crate::state::error::HaStateResult;
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
+use crate::state::service_router::EffectStatus;
 use crate::state::target::HaServiceTarget;
 use function_name::named;
 use serde_json::{Value, json};
 use std::fmt;
-use std::sync::Arc;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
@@ -98,24 +97,13 @@ impl fmt::Debug for LockAttributes {
 /// A type alias for a lock entity.
 pub type LockEntity = DomainEntity<LockAttributes>;
 
-/// Service calls for lock entities.
-pub struct LockServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for lock entities.
+    LockServices,
+    "lock"
+);
 
 impl LockServices {
-    /// Creates a new instance of [`LockServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "lock"
-    }
 
     /// Locks the lock.
     ///

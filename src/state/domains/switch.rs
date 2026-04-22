@@ -1,10 +1,12 @@
-use crate::state::error::HaStateResult;
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
-use crate::state::target::HaServiceTarget;
-use function_name::named;
 use serde_json::Value;
 use std::fmt;
-use std::sync::Arc;
+
+use crate::state::{
+    error::HaStateResult,
+    service_router::EffectStatus,
+    target::HaServiceTarget,
+};
+use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
@@ -87,24 +89,13 @@ impl fmt::Debug for SwitchAttributes {
 /// A type alias for a switch entity.
 pub type SwitchEntity = DomainEntity<SwitchAttributes>;
 
-/// Service calls for switch entities.
-pub struct SwitchServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for switch entities.
+    SwitchServices,
+    "switch"
+);
 
 impl SwitchServices {
-    /// Creates a new instance of [`SwitchServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "switch"
-    }
 
     /// Turns the switch on.
     ///

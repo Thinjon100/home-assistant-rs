@@ -1,12 +1,11 @@
 use crate::state::{
     error::HaStateResult,
-    service_router::{EffectStatus, ServiceCallHandler},
+    service_router::EffectStatus,
     target::HaServiceTarget,
 };
 use function_name::named;
 use serde_json::{Value, json};
 use std::fmt;
-use std::sync::Arc;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
@@ -145,24 +144,13 @@ impl fmt::Debug for FanAttributes {
 /// A type alias for a fan entity.
 pub type FanEntity = DomainEntity<FanAttributes>;
 
-/// Service calls for fan entities.
-pub struct FanServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for fan entities.
+    FanServices,
+    "fan"
+);
 
 impl FanServices {
-    /// Creates a new instance of `FanServices`.
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "fan"
-    }
 
     /// Sets the rotation direction of the fan.
     ///

@@ -1,10 +1,11 @@
 use serde_json::{Value, json};
 use std::fmt;
-use std::sync::Arc;
 
-use crate::state::error::HaStateResult;
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
-use crate::state::target::HaServiceTarget;
+use crate::state::{
+    error::HaStateResult,
+    service_router::EffectStatus,
+    target::HaServiceTarget,
+};
 use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
@@ -54,24 +55,13 @@ impl fmt::Debug for InputSelectAttributes {
 /// A type alias for an input select entity.
 pub type InputSelectEntity = DomainEntity<InputSelectAttributes>;
 
-/// Service calls for input select entities.
-pub struct InputSelectServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for input select entities.
+    InputSelectServices,
+    "input_select"
+);
 
 impl InputSelectServices {
-    /// Creates a new instance of [`InputSelectServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "input_select"
-    }
 
     /// Selects a specific option by name.
     ///

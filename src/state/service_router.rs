@@ -5,10 +5,9 @@ use crate::{
     },
     state::{
         domains::{
-            InputTextServices, climate::ClimateServices, fan::FanServices,
-            input_boolean::InputBooleanServices, input_number::InputNumberServices,
-            light::LightServices, lock::LockServices, notify::NotifyServices,
-            select::SelectServices, switch::SwitchServices, weather::WeatherServices,
+            ClimateServices, FanServices, InputBooleanServices, InputNumberServices,
+            InputSelectServices, InputTextServices, LightServices, LockServices, NotifyServices,
+            SelectServices, SwitchServices, WeatherServices,
         },
         error::HaStateResult,
         smart_home_cache::SmartHomeCache,
@@ -71,6 +70,7 @@ pub struct ServiceRouter {
     input_boolean_svc: Arc<InputBooleanServices>,
     input_number_svc: Arc<InputNumberServices>,
     input_text_svc: Arc<InputTextServices>,
+    input_select_svc: Arc<InputSelectServices>,
     light_svc: Arc<LightServices>,
     lock_svc: Arc<LockServices>,
     notify_svc: Arc<NotifyServices>,
@@ -103,6 +103,7 @@ impl ServiceRouter {
                 input_boolean_svc: Arc::new(InputBooleanServices::new(handler.clone())),
                 input_number_svc: Arc::new(InputNumberServices::new(handler.clone())),
                 input_text_svc: Arc::new(InputTextServices::new(handler.clone())),
+                input_select_svc: Arc::new(InputSelectServices::new(handler.clone())),
                 light_svc: Arc::new(LightServices::new(handler.clone())),
                 lock_svc: Arc::new(LockServices::new(handler.clone())),
                 notify_svc: Arc::new(NotifyServices::new(handler.clone())),
@@ -136,6 +137,11 @@ impl ServiceRouter {
     /// Returns a reference to the input text services.
     pub fn input_text(&self) -> Arc<InputTextServices> {
         self.input_text_svc.clone()
+    }
+
+    /// Returns a reference to the input select services.
+    pub fn input_select(&self) -> Arc<InputSelectServices> {
+        self.input_select_svc.clone()
     }
 
     /// Returns a reference to the light services.

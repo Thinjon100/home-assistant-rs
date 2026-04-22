@@ -1,10 +1,11 @@
 use serde_json::{json, Value};
 use std::fmt;
-use std::sync::Arc;
 
-use crate::state::error::{CacheLayerError, HaStateResult};
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
-use crate::state::target::HaServiceTarget;
+use crate::state::{
+    error::{CacheLayerError, HaStateResult},
+    service_router::EffectStatus,
+    target::HaServiceTarget,
+};
 use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
@@ -76,24 +77,13 @@ impl fmt::Debug for InputNumberAttributes {
 /// A type alias for an input number entity.
 pub type InputNumberEntity = DomainEntity<InputNumberAttributes>;
 
-/// Service calls for input number entities.
-pub struct InputNumberServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for input number entities.
+    InputNumberServices,
+    "input_number"
+);
 
 impl InputNumberServices {
-    /// Creates a new instance of [`InputNumberServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "input_number"
-    }
 
     /// Sets the value of the input number.
     ///

@@ -41,22 +41,22 @@ pub mod zone;
 pub mod schedule;
 
 pub use binary_sensor::{BinarySensorAttributes, BinarySensorEntity, BinarySensorState};
-pub use climate::{ClimateAttributes, ClimateEntity, HvacAction, HvacMode};
-pub use fan::{FanAttributes, FanDirection, FanEntity};
-pub use input_boolean::{InputBooleanAttributes, InputBooleanEntity, InputBooleanState};
-pub use input_number::{InputNumberAttributes, InputNumberEntity};
+pub use climate::{ClimateAttributes, ClimateEntity, ClimateServices, HvacAction, HvacMode};
+pub use fan::{FanAttributes, FanDirection, FanEntity, FanServices};
+pub use input_boolean::{InputBooleanAttributes, InputBooleanEntity, InputBooleanServices, InputBooleanState};
+pub use input_number::{InputNumberAttributes, InputNumberEntity, InputNumberServices};
 pub use input_select::{InputSelectAttributes, InputSelectEntity, InputSelectServices};
 pub use input_text::{InputTextAttributes, InputTextEntity, InputTextServices};
-pub use light::{ColorMode, LightAttributes, LightEntity};
-pub use lock::{LockAttributes, LockEntity, LockState};
+pub use light::{ColorMode, LightAttributes, LightEntity, LightServices};
+pub use lock::{LockAttributes, LockEntity, LockServices, LockState};
 pub use notify::{NotifyMessage, NotifyServices};
 pub use person::{PersonAttributes, PersonEntity, PersonState};
-pub use select::{SelectAttributes, SelectEntity};
+pub use select::{SelectAttributes, SelectEntity, SelectServices};
 pub use sensor::{
     SensorAttributes, SensorDeviceClass, SensorEntity, SensorState, SensorStateClass,
 };
 pub use sun::{SunAttributes, SunEntity, SunState};
-pub use switch::{SwitchAttributes, SwitchEntity, SwitchState};
-pub use weather::{WeatherAttributes, WeatherCondition, WeatherEntity};
+pub use switch::{SwitchAttributes, SwitchEntity, SwitchServices, SwitchState};
+pub use weather::{WeatherAttributes, WeatherCondition, WeatherEntity, WeatherServices};
 pub use zone::{ZoneAttributes, ZoneEntity};
 pub use schedule::{ScheduleAttributes, ScheduleEntity, ScheduleState};

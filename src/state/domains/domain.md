@@ -80,18 +80,20 @@ impl fmt::Debug for MyDomainAttributes {
 ```
 
 ### E. Service Calls
-Implement the async methods that interact with Home Assistant.
+Implement the async methods that interact with Home Assistant. Use the `define_services!` macro to generate the struct and boilerplate.
 
 ```rust
-pub struct MyDomainServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for my domain entities.
+    MyDomainServices, 
+    "my_domain"
+);
 
 impl MyDomainServices {
     #[named]
     pub async fn my_service(&self, target: impl Into<HaServiceTarget>, value: &str) -> HaStateResult<()> {
         let data = json!({ "value": value });
-        self.handler.call_service("my_domain", function_name!(), EffectStatus::Stable, Some(data), Some(target.into().into_json())).await?;
+        self.handler.call_service(self.domain(), function_name!(), EffectStatus::Stable, Some(data), Some(target.into().into_json())).await?;
         Ok(())
     }
 }

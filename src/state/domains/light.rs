@@ -1,10 +1,11 @@
 use serde_json::Value;
 use std::fmt;
-use std::sync::Arc;
 
-use crate::state::error::HaStateResult;
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
-use crate::state::target::HaServiceTarget;
+use crate::state::{
+    error::HaStateResult,
+    service_router::EffectStatus,
+    target::HaServiceTarget,
+};
 use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
@@ -341,24 +342,13 @@ pub struct LightTurnOffParams {
     pub flash: Option<String>,
 }
 
-/// Service calls for light entities.
-pub struct LightServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for light entities.
+    LightServices,
+    "light"
+);
 
 impl LightServices {
-    /// Creates a new instance of [`LightServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "light"
-    }
 
     /// Turns the light on.
     ///

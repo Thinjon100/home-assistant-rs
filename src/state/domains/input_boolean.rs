@@ -1,10 +1,12 @@
-use crate::state::error::HaStateResult;
-use crate::state::service_router::{EffectStatus, ServiceCallHandler};
-use crate::state::target::HaServiceTarget;
-use function_name::named;
 use serde_json::Value;
 use std::fmt;
-use std::sync::Arc;
+
+use crate::state::{
+    error::HaStateResult,
+    service_router::EffectStatus,
+    target::HaServiceTarget,
+};
+use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
@@ -71,24 +73,13 @@ impl fmt::Debug for InputBooleanAttributes {
 /// A type alias for an input boolean entity.
 pub type InputBooleanEntity = DomainEntity<InputBooleanAttributes>;
 
-/// Service calls for input boolean entities.
-pub struct InputBooleanServices {
-    handler: Arc<dyn ServiceCallHandler>,
-}
+define_services!(
+    /// Service calls for input boolean entities.
+    InputBooleanServices,
+    "input_boolean"
+);
 
 impl InputBooleanServices {
-    /// Creates a new instance of [`InputBooleanServices`].
-    ///
-    /// # Arguments
-    ///
-    /// * `handler` - The service call handler to use.
-    pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
-        Self { handler }
-    }
-
-    fn domain(&self) -> &'static str {
-        "input_boolean"
-    }
 
     /// Turns the input boolean on.
     ///

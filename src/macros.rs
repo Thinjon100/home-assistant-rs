@@ -161,6 +161,41 @@ macro_rules! computed {
     };
 }
 
+/// Defines a services struct for a Home Assistant domain.
+///
+/// This macro generates:
+/// 1. A struct with a `handler` field.
+/// 2. A `new` constructor.
+/// 3. An internal `domain()` helper method.
+#[macro_export]
+macro_rules! define_services {
+    (
+        $(#[$meta:meta])*
+        $name:ident, $domain:expr
+    ) => {
+        $(#[$meta])*
+        pub struct $name {
+            handler: std::sync::Arc<dyn $crate::state::service_router::ServiceCallHandler>,
+        }
+
+        impl $name {
+            /// Creates a new instance of the services struct.
+            ///
+            /// # Arguments
+            ///
+            /// * `handler` - The service call handler to use.
+            pub(crate) fn new(handler: std::sync::Arc<dyn $crate::state::service_router::ServiceCallHandler>) -> Self {
+                Self { handler }
+            }
+
+            /// Returns the domain string for this service group.
+            fn domain(&self) -> &'static str {
+                $domain
+            }
+        }
+    };
+}
+
 // Re-export them so they are available in other modules (if not using #[macro_use])
 // pub(crate) use debug_option;
 // pub(crate) use debug_vec;
