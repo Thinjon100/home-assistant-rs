@@ -122,28 +122,26 @@ impl fmt::Display for HvacAction {
     }
 }
 
-/// Bit flags that represent the supported features of a climate entity.
-pub struct ClimateEntityFeature;
-impl ClimateEntityFeature {
+define_features!(ClimateEntityFeature, ClimateAttributes, {
     /// Target temperature can be set.
-    pub const TARGET_TEMPERATURE: u32 = 1;
+    TARGET_TEMPERATURE = 1 => supports_target_temperature,
     /// Target temperature range can be set.
-    pub const TARGET_TEMPERATURE_RANGE: u32 = 2;
+    TARGET_TEMPERATURE_RANGE = 2 => supports_target_temperature_range,
     /// Target humidity can be set.
-    pub const TARGET_HUMIDITY: u32 = 4;
+    TARGET_HUMIDITY = 4 => supports_target_humidity,
     /// Fan mode can be set.
-    pub const FAN_MODE: u32 = 8;
+    FAN_MODE = 8 => supports_fan_mode,
     /// Preset mode can be set.
-    pub const PRESET_MODE: u32 = 16;
+    PRESET_MODE = 16 => supports_preset_mode,
     /// Swing mode can be set.
-    pub const SWING_MODE: u32 = 32;
+    SWING_MODE = 32 => supports_swing_mode,
     /// Swing horizontal mode can be set.
-    pub const SWING_HORIZONTAL_MODE: u32 = 64;
+    SWING_HORIZONTAL_MODE = 64 => supports_swing_horizontal_mode,
     /// Entity can be turned off via service call.
-    pub const TURN_OFF: u32 = 128;
+    TURN_OFF = 128 => supports_turn_off,
     /// Entity can be turned on via service call.
-    pub const TURN_ON: u32 = 256;
-}
+    TURN_ON = 256 => supports_turn_on,
+});
 
 /// Attributes of a climate entity.
 #[derive(Clone)]
@@ -151,7 +149,7 @@ pub struct ClimateAttributes {
     /// Friendly name.
     pub friendly_name: Option<String>,
     /// Bit flags that represent the supported features of the climate entity.
-    pub supported_features: u32,
+    pub supported_features: ClimateEntityFeature,
 
     /// Current HVAC operation mode.
     pub hvac_mode: Option<HvacMode>,
@@ -229,10 +227,7 @@ impl TryFromAttributes for ClimateAttributes {
         let swing_horizontal_mode = parse_string!(attributes, swing_horizontal_mode);
         let temperature_unit = parse_string!(attributes, temperature_unit);
 
-        let supported_features = attributes
-            .get("supported_features")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0) as u32;
+        let supported_features = ClimateEntityFeature::from_json(attributes);
 
         let current_temperature = parse_f64!(attributes, current_temperature);
         let target_temperature = attributes.get("temperature").and_then(|v| v.as_f64());

@@ -1,3 +1,5 @@
+#[macro_use]
+pub mod macros;
 pub mod binary_sensor;
 pub mod climate;
 pub mod domain;

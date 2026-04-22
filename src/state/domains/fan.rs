@@ -46,22 +46,20 @@ impl From<&str> for FanDirection {
     }
 }
 
-/// Bit flags representing the supported features of a fan entity.
-pub struct FanEntityFeature;
-impl FanEntityFeature {
+define_features!(FanEntityFeature, FanAttributes, {
     /// Fan speed can be set via percentage.
-    pub const SET_SPEED: u32 = 1;
+    SET_SPEED = 1 => supports_set_speed,
     /// Fan can oscillate (move side to side).
-    pub const OSCILLATE: u32 = 2;
+    OSCILLATE = 2 => supports_oscillate,
     /// Fan rotation direction can be changed.
-    pub const DIRECTION: u32 = 4;
+    DIRECTION = 4 => supports_direction,
     /// Fan supports preset modes (e.g., "breeze").
-    pub const PRESET_MODE: u32 = 8;
+    PRESET_MODE = 8 => supports_preset_mode,
     /// Fan can be turned off via service call.
-    pub const TURN_OFF: u32 = 16;
+    TURN_OFF = 16 => supports_turn_off,
     /// Fan can be turned on via service call.
-    pub const TURN_ON: u32 = 32;
-}
+    TURN_ON = 32 => supports_turn_on,
+});
 
 /// Attributes of a fan entity.
 #[derive(Clone)]
@@ -69,7 +67,7 @@ pub struct FanAttributes {
     /// Human-readable name.
     pub friendly_name: Option<String>,
     /// Bit flags representing supported features.
-    pub supported_features: u32,
+    pub supported_features: FanEntityFeature,
 
     /// Current fan speed as a percentage (0-100).
     pub percentage: Option<u8>,
@@ -99,10 +97,7 @@ impl TryFromAttributes for FanAttributes {
         let direction = parse_enum!(attributes, direction);
         let preset_mode = parse_string!(attributes, preset_mode);
 
-        let supported_features = attributes
-            .get("supported_features")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0) as u32;
+        let supported_features = FanEntityFeature::from_json(attributes);
 
         let percentage = parse_u64_as!(attributes, percentage, u8);
 
