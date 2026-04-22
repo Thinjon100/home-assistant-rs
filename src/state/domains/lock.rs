@@ -2,22 +2,29 @@ use crate::state::error::HaStateResult;
 use crate::state::service_router::{EffectStatus, ServiceCallHandler};
 use crate::state::target::HaServiceTarget;
 use function_name::named;
-use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fmt;
 use std::sync::Arc;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+/// Represents the state of a lock entity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LockState {
+    /// The lock is securely locked.
     Locked,
+    /// The lock is unlocked.
     Unlocked,
+    /// The lock mechanism is jammed.
     Jammed,
+    /// The lock is currently in the process of locking.
     Locking,
+    /// The lock is currently in the process of unlocking.
     Unlocking,
+    /// The lock is open (e.g., a latch).
     Open,
+    /// The lock is currently in the process of opening.
     Opening,
 }
 
@@ -36,17 +43,22 @@ impl From<&str> for LockState {
     }
 }
 
-pub struct LockEntityFeature;
-impl LockEntityFeature {
-    pub const OPEN: u32 = 1;
-}
+define_features!(LockEntityFeature, LockAttributes, {
+    /// Lock supports being opened via automation
+    OPEN = 1 => supports_open,
+});
 
+/// Attributes of a lock entity.
 #[derive(Clone)]
 pub struct LockAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Entity that last changed the lock state.
     pub changed_by: Option<String>,
+    /// Format of the code required (e.g., "Number").
     pub code_format: Option<String>,
-    pub supported_features: u32,
+    /// Bitmask of supported features.
+    pub supported_features: LockEntityFeature,
 }
 
 impl TryFromAttributes for LockAttributes {
@@ -61,11 +73,7 @@ impl TryFromAttributes for LockAttributes {
         let friendly_name = parse_string!(attributes, friendly_name);
         let changed_by = parse_string!(attributes, changed_by);
         let code_format = parse_string!(attributes, code_format);
-
-        let supported_features = attributes
-            .get("supported_features")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0) as u32;
+        let supported_features = LockEntityFeature::from_json(attributes);
 
         Ok(Self {
             friendly_name,
@@ -87,13 +95,20 @@ impl fmt::Debug for LockAttributes {
     }
 }
 
+/// A type alias for a lock entity.
 pub type LockEntity = DomainEntity<LockAttributes>;
 
+/// Service calls for lock entities.
 pub struct LockServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl LockServices {
+    /// Creates a new instance of [`LockServices`].
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -102,6 +117,16 @@ impl LockServices {
         "lock"
     }
 
+    /// Locks the lock.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The lock entity(s) to lock.
+    /// * `code` - An optional code if the lock requires one.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the code is incorrect.
     #[named]
     pub async fn lock(
         &self,
@@ -125,6 +150,16 @@ impl LockServices {
         Ok(())
     }
 
+    /// Unlocks the lock.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The lock entity(s) to unlock.
+    /// * `code` - An optional code if the lock requires one.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the code is incorrect.
     #[named]
     pub async fn unlock(
         &self,
@@ -148,6 +183,16 @@ impl LockServices {
         Ok(())
     }
 
+    /// Opens the lock.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The lock entity(s) to open.
+    /// * `code` - An optional code if the lock requires one.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the code is incorrect.
     #[named]
     pub async fn open(
         &self,

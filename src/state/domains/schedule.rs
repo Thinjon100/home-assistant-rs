@@ -4,9 +4,12 @@ use std::fmt;
 use super::domain::{DomainEntity, TryFromAttributes};
 use crate::state::error::HaStateResult;
 
+/// Represents the state of a schedule entity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScheduleState {
+    /// The schedule is currently active.
     On,
+    /// The schedule is currently inactive.
     Off,
 }
 
@@ -19,9 +22,12 @@ impl From<&str> for ScheduleState {
     }
 }
 
+/// Attributes of a schedule entity.
 #[derive(Clone)]
 pub struct ScheduleAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Icon to display in the UI.
     pub icon: Option<String>,
 }
 
@@ -53,4 +59,5 @@ impl fmt::Debug for ScheduleAttributes {
     }
 }
 
+/// A type alias for a schedule entity.
 pub type ScheduleEntity = DomainEntity<ScheduleAttributes>;

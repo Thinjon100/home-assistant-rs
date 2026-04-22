@@ -4,10 +4,14 @@ use std::fmt;
 use super::domain::{DomainEntity, TryFromAttributes};
 use crate::state::error::HaStateResult;
 
+/// Represents the state of a person entity.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PersonState {
+    /// The person is at home.
     Home,
+    /// The person is away from home.
     NotHome,
+    /// The person is at a specific zone or has an unknown state.
     Unknown(String),
 }
 
@@ -21,15 +25,24 @@ impl From<&str> for PersonState {
     }
 }
 
+/// Attributes of a person entity.
 #[derive(Clone)]
 pub struct PersonAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Unique identifier for the Home Assistant user.
     pub user_id: Option<String>,
+    /// List of device trackers used to determine location.
     pub device_trackers: Vec<String>,
+    /// URL to the person's profile picture.
     pub picture: Option<String>,
+    /// Accuracy of the GPS coordinates in meters.
     pub gps_accuracy: Option<f64>,
+    /// Latitude coordinate.
     pub latitude: Option<f64>,
+    /// Longitude coordinate.
     pub longitude: Option<f64>,
+    /// The tracker that currently provides the location.
     pub source: Option<String>,
 }
 
@@ -79,4 +92,5 @@ impl fmt::Debug for PersonAttributes {
     }
 }
 
+/// A type alias for a person entity.
 pub type PersonEntity = DomainEntity<PersonAttributes>;

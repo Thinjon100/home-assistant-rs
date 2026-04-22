@@ -5,10 +5,14 @@ use std::fmt;
 use crate::state::error::HaStateResult;
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// Represents the state of the sun entity.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SunState {
+    /// The sun is above the horizon (Daylight).
     AboveHorizon,
+    /// The sun is below the horizon (Nighttime).
     BelowHorizon,
+    /// The sun state is unknown.
     Unknown(String),
 }
 
@@ -22,16 +26,28 @@ impl From<&str> for SunState {
     }
 }
 
+/// Attributes of the sun entity.
+#[derive(Clone)]
 pub struct SunAttributes {
+    /// Time of the next dawn.
     pub next_dawn: Option<DateTime<Utc>>,
+    /// Time of the next dusk.
     pub next_dusk: Option<DateTime<Utc>>,
+    /// Time of the next solar midnight.
     pub next_midnight: Option<DateTime<Utc>>,
+    /// Time of the next solar noon.
     pub next_noon: Option<DateTime<Utc>>,
+    /// Time of the next sunrise.
     pub next_rising: Option<DateTime<Utc>>,
+    /// Time of the next sunset.
     pub next_setting: Option<DateTime<Utc>>,
+    /// The sun's elevation in degrees (-90.0 to 90.0).
     pub elevation: Option<f64>,
+    /// The sun's azimuth in degrees (0.0 to 360.0).
     pub azimuth: Option<f64>,
+    /// Whether the sun is currently rising.
     pub rising: Option<bool>,
+    /// Human-readable name.
     pub friendly_name: Option<String>,
 }
 
@@ -90,6 +106,7 @@ impl fmt::Debug for SunAttributes {
     }
 }
 
+/// A type alias for the sun entity.
 pub type SunEntity = DomainEntity<SunAttributes>;
 
 #[cfg(test)]

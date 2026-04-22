@@ -8,9 +8,12 @@ use std::sync::Arc;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// The state of an input boolean entity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputBooleanState {
+    /// The input boolean is on.
     On,
+    /// The input boolean is off.
     Off,
 }
 
@@ -23,10 +26,14 @@ impl From<&str> for InputBooleanState {
     }
 }
 
+/// Attributes of an input boolean entity.
 #[derive(Clone)]
 pub struct InputBooleanAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Icon to display in the UI.
     pub icon: Option<String>,
+    /// Whether the entity is editable via the UI.
     pub editable: Option<bool>,
 }
 
@@ -61,13 +68,20 @@ impl fmt::Debug for InputBooleanAttributes {
     }
 }
 
+/// A type alias for an input boolean entity.
 pub type InputBooleanEntity = DomainEntity<InputBooleanAttributes>;
 
+/// Service calls for input boolean entities.
 pub struct InputBooleanServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl InputBooleanServices {
+    /// Creates a new instance of [`InputBooleanServices`].
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -76,6 +90,15 @@ impl InputBooleanServices {
         "input_boolean"
     }
 
+    /// Turns the input boolean on.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input boolean entity(s) to turn on.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn turn_on(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -90,6 +113,15 @@ impl InputBooleanServices {
         Ok(())
     }
 
+    /// Turns the input boolean off.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input boolean entity(s) to turn off.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn turn_off(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -104,6 +136,15 @@ impl InputBooleanServices {
         Ok(())
     }
 
+    /// Toggles the input boolean's state.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input boolean entity(s) to toggle.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn toggle(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -118,6 +159,11 @@ impl InputBooleanServices {
         Ok(())
     }
 
+    /// Reloads the input boolean configuration from YAML.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn reload(&self) -> HaStateResult<()> {
         self.handler

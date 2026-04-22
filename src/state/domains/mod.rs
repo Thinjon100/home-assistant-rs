@@ -1,23 +1,43 @@
+/// Shared macros for domain implementation.
 #[macro_use]
 pub mod macros;
+/// Support for the binary sensor domain.
 pub mod binary_sensor;
+/// Support for the climate (HVAC) domain.
 pub mod climate;
+/// Core domain entity and attribute traits.
 pub mod domain;
+/// Support for the fan domain.
 pub mod fan;
+/// Support for the input boolean domain.
 pub mod input_boolean;
+/// Support for the input number domain.
 pub mod input_number;
+/// Support for the input select domain.
 pub mod input_select;
+/// Support for the input text domain.
 pub mod input_text;
+/// Support for the light domain.
 pub mod light;
+/// Support for the lock domain.
 pub mod lock;
+/// Support for the notification domain.
 pub mod notify;
+/// Support for the person (presence) domain.
 pub mod person;
+/// Support for the select domain.
 pub mod select;
+/// Support for the sensor domain.
 pub mod sensor;
+/// Support for the sun domain.
 pub mod sun;
+/// Support for the switch domain.
 pub mod switch;
+/// Support for the weather domain.
 pub mod weather;
+/// Support for the zone domain.
 pub mod zone;
+/// Support for the schedule domain.
 pub mod schedule;
 
 pub use binary_sensor::{BinarySensorAttributes, BinarySensorEntity, BinarySensorState};

@@ -9,10 +9,14 @@ use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// Attributes of an input select entity.
 #[derive(Clone)]
 pub struct InputSelectAttributes {
+    /// List of available options.
     pub options: Vec<String>,
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Icon to display in the UI.
     pub icon: Option<String>,
 }
 
@@ -47,13 +51,20 @@ impl fmt::Debug for InputSelectAttributes {
     }
 }
 
+/// A type alias for an input select entity.
 pub type InputSelectEntity = DomainEntity<InputSelectAttributes>;
 
+/// Service calls for input select entities.
 pub struct InputSelectServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl InputSelectServices {
+    /// Creates a new instance of [`InputSelectServices`].
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -62,6 +73,16 @@ impl InputSelectServices {
         "input_select"
     }
 
+    /// Selects a specific option by name.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input select entity(s) to control.
+    /// * `option` - The name of the option to select.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the option is invalid.
     #[named]
     pub async fn select_option(
         &self,
@@ -80,6 +101,16 @@ impl InputSelectServices {
         Ok(())
     }
 
+    /// Selects the next option in the list.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input select entity(s) to control.
+    /// * `cycle` - `true` to wrap around to the first option when reaching the end.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn select_next(
         &self,
@@ -98,6 +129,16 @@ impl InputSelectServices {
         Ok(())
     }
 
+    /// Selects the previous option in the list.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input select entity(s) to control.
+    /// * `cycle` - `true` to wrap around to the last option when reaching the start.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn select_prev(
         &self,
@@ -116,6 +157,15 @@ impl InputSelectServices {
         Ok(())
     }
 
+    /// Selects the first option in the list.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input select entity(s) to control.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn select_first(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -130,6 +180,15 @@ impl InputSelectServices {
         Ok(())
     }
 
+    /// Selects the last option in the list.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input select entity(s) to control.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn select_last(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler

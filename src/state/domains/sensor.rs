@@ -5,9 +5,15 @@ use crate::state::error::HaStateResult;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// Represents the state of a sensor entity.
+///
+/// Sensors in Home Assistant can be either numeric (e.g., temperature)
+/// or string-based (e.g., a status message or enum value).
 #[derive(Debug, Clone, PartialEq)]
 pub enum SensorState {
+    /// A numeric sensor value.
     Numeric(f64),
+    /// A string-based sensor value.
     String(String),
 }
 
@@ -20,19 +26,34 @@ impl fmt::Display for SensorState {
     }
 }
 
+/// Represents the device class of a sensor.
+///
+/// Device classes are used by the UI to provide specialized icons and units.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SensorDeviceClass {
+    /// The sensor measures temperature.
     Temperature,
+    /// The sensor measures humidity.
     Humidity,
+    /// The sensor measures pressure.
     Pressure,
+    /// The sensor measures power (W).
     Power,
+    /// The sensor measures energy (kWh).
     Energy,
+    /// The sensor measures battery level (%).
     Battery,
+    /// The sensor measures voltage (V).
     Voltage,
+    /// The sensor measures current (A).
     Current,
+    /// The sensor represents a timestamp.
     Timestamp,
+    /// The sensor represents an enum value.
     Enum,
+    /// The sensor measures illuminance (lx).
     Illuminance,
+    /// Unknown or custom device class.
     Unknown(String),
 }
 
@@ -55,11 +76,18 @@ impl From<&str> for SensorDeviceClass {
     }
 }
 
+/// Represents the state class of a sensor.
+///
+/// State classes are used for long-term statistics and energy dashboards.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SensorStateClass {
+    /// The sensor value is a measurement (can go up and down).
     Measurement,
+    /// The sensor value is a total (usually only goes up).
     Total,
+    /// The sensor value is a total that only increases.
     TotalIncreasing,
+    /// Unknown state class.
     Unknown(String),
 }
 
@@ -74,12 +102,18 @@ impl From<&str> for SensorStateClass {
     }
 }
 
+/// Attributes of a sensor entity.
 #[derive(Clone)]
 pub struct SensorAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// The device class of the sensor.
     pub device_class: Option<SensorDeviceClass>,
+    /// The state class of the sensor (for statistics).
     pub state_class: Option<SensorStateClass>,
+    /// Unit of measurement (e.g., "°C", "%").
     pub unit_of_measurement: Option<String>,
+    /// Optional list of possible values (for enum sensors).
     pub options: Vec<String>,
 }
 
@@ -127,4 +161,5 @@ impl fmt::Debug for SensorAttributes {
     }
 }
 
+/// A type alias for a sensor entity.
 pub type SensorEntity = DomainEntity<SensorAttributes>;

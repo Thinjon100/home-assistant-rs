@@ -9,14 +9,22 @@ use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// Attributes of an input number entity.
 #[derive(Clone)]
 pub struct InputNumberAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Minimum value allowed.
     pub min: Option<f64>,
+    /// Maximum value allowed.
     pub max: Option<f64>,
+    /// Increment/decrement step.
     pub step: Option<f64>,
+    /// Unit of measurement (e.g., "%", "°C").
     pub unit_of_measurement: Option<String>,
-    pub mode: Option<String>, // "slider" or "box"
+    /// UI display mode (e.g., "slider" or "box").
+    pub mode: Option<String>,
+    /// Icon to display in the UI.
     pub icon: Option<String>,
 }
 
@@ -65,13 +73,20 @@ impl fmt::Debug for InputNumberAttributes {
     }
 }
 
+/// A type alias for an input number entity.
 pub type InputNumberEntity = DomainEntity<InputNumberAttributes>;
 
+/// Service calls for input number entities.
 pub struct InputNumberServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl InputNumberServices {
+    /// Creates a new instance of [`InputNumberServices`].
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -80,6 +95,16 @@ impl InputNumberServices {
         "input_number"
     }
 
+    /// Sets the value of the input number.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input number entity(s) to control.
+    /// * `value` - The numeric value to set.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the value is out of range.
     #[named]
     pub async fn set_value(
         &self,
@@ -98,6 +123,15 @@ impl InputNumberServices {
         Ok(())
     }
 
+    /// Increments the input number by its defined step.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input number entity(s) to increment.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn increment(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler
@@ -112,6 +146,15 @@ impl InputNumberServices {
         Ok(())
     }
 
+    /// Decrements the input number by its defined step.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input number entity(s) to decrement.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn decrement(&self, target: impl Into<HaServiceTarget>) -> HaStateResult<()> {
         self.handler

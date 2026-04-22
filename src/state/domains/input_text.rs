@@ -9,13 +9,20 @@ use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// Attributes of an input text entity.
 #[derive(Clone)]
 pub struct InputTextAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Minimum character length.
     pub min: Option<i64>,
+    /// Maximum character length.
     pub max: Option<i64>,
+    /// Regex pattern for validation.
     pub pattern: Option<String>,
-    pub mode: Option<String>, // "text" or "password"
+    /// UI display mode (e.g., "text" or "password").
+    pub mode: Option<String>,
+    /// Icon to display in the UI.
     pub icon: Option<String>,
 }
 
@@ -59,13 +66,20 @@ impl fmt::Debug for InputTextAttributes {
     }
 }
 
+/// A type alias for an input text entity.
 pub type InputTextEntity = DomainEntity<InputTextAttributes>;
 
+/// Service calls for input text entities.
 pub struct InputTextServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl InputTextServices {
+    /// Creates a new instance of [`InputTextServices`].
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -74,11 +88,21 @@ impl InputTextServices {
         "input_text"
     }
 
+    /// Sets the value of the input text.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The input text entity(s) to control.
+    /// * `value` - The text string to set.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the value violates validation rules.
     #[named]
     pub async fn set_value(
         &self,
         target: impl Into<HaServiceTarget>,
-        value: &str, // Accepting a string reference here
+        value: &str,
     ) -> HaStateResult<()> {
         self.handler
             .call_service(

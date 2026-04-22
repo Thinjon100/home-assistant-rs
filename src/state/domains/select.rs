@@ -2,15 +2,18 @@ use crate::state::error::HaStateResult;
 use crate::state::service_router::{EffectStatus, ServiceCallHandler};
 use crate::state::target::HaServiceTarget;
 use function_name::named;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fmt;
 use std::sync::Arc;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// Attributes of a select entity.
 #[derive(Clone)]
 pub struct SelectAttributes {
+    /// List of available options.
     pub options: Option<Vec<String>>,
+    /// Human-readable name.
     pub friendly_name: Option<String>,
 }
 
@@ -49,13 +52,20 @@ impl fmt::Debug for SelectAttributes {
     }
 }
 
+/// A type alias for a select entity.
 pub type SelectEntity = DomainEntity<SelectAttributes>;
 
+/// Service calls for select entities.
 pub struct SelectServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl SelectServices {
+    /// Creates a new instance of [`SelectServices`].
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -64,6 +74,16 @@ impl SelectServices {
         "select"
     }
 
+    /// Selects a specific option by name.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The select entity(s) to control.
+    /// * `option` - The name of the option to select.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the option is invalid.
     #[named]
     pub async fn select_option(
         &self,

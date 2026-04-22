@@ -4,13 +4,20 @@ use std::fmt;
 use crate::state::error::{CacheLayerError, HaStateResult};
 use super::domain::{DomainEntity, TryFromAttributes};
 
+/// Attributes of a zone entity.
 #[derive(Clone)]
 pub struct ZoneAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
+    /// Latitude of the zone center.
     pub latitude: Option<f64>,
+    /// Longitude of the zone center.
     pub longitude: Option<f64>,
+    /// Radius of the zone in meters.
     pub radius: Option<f64>,
+    /// List of persons currently in the zone.
     pub persons: Vec<String>,
+    /// If `true`, the zone is not shown on the map.
     pub passive: Option<bool>,
 }
 
@@ -54,4 +61,5 @@ impl fmt::Debug for ZoneAttributes {
     }
 }
 
+/// A type alias for a zone entity.
 pub type ZoneEntity = DomainEntity<ZoneAttributes>;

@@ -9,17 +9,28 @@ use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Represents the color mode of a light.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ColorMode {
+    /// Light only supports turning on or off.
     OnOff,
+    /// Light supports brightness control.
     Brightness,
+    /// Light supports color temperature (Kelvin).
     ColorTemp,
+    /// Light supports Hue and Saturation color.
     Hs,
+    /// Light supports RGB color.
     Rgb,
+    /// Light supports RGBW color.
     Rgbw,
+    /// Light supports RGBWW color.
     Rgbww,
+    /// Light supports XY color coordinates.
     Xy,
+    /// Light supports white channel control.
     White,
+    /// Unknown or unsupported color mode.
     Unknown(String),
 }
 
@@ -40,36 +51,52 @@ impl From<&str> for ColorMode {
     }
 }
 
-pub struct LightEntityFeature;
-impl LightEntityFeature {
-    pub const EFFECT: u32 = 4;
-    pub const FLASH: u32 = 8;
-    pub const TRANSITION: u32 = 16;
-}
+define_features!(LightEntityFeature, LightAttributes, {
+    /// Light supports effects (e.g., rainbow, strobe).
+    EFFECT = 4 => supports_effect,
+    /// Light supports flashing.
+    FLASH = 8 => supports_flash,
+    /// Light supports transitions between states.
+    TRANSITION = 16 => supports_transition,
+});
 
+/// Attributes of a light entity.
 #[derive(Clone)]
 pub struct LightAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
-    pub supported_features: u32,
+    /// Bitmask of supported features.
+    pub supported_features: LightEntityFeature,
+    /// List of color modes supported by this light.
     pub supported_color_modes: Vec<ColorMode>,
+    /// Current color mode of the light.
     pub color_mode: Option<ColorMode>,
+    /// Brightness of the light (0-255).
     pub brightness: Option<u8>,
 
-    // Temperature (Modern Home Assistant uses Kelvin)
+    /// Current color temperature in Kelvin.
     pub color_temp_kelvin: Option<u16>,
+    /// Minimum supported color temperature in Kelvin.
     pub min_color_temp_kelvin: Option<u16>,
+    /// Maximum supported color temperature in Kelvin.
     pub max_color_temp_kelvin: Option<u16>,
 
-    // Color Arrays
+    /// RGB color (Red, Green, Blue).
     pub rgb_color: Option<(u8, u8, u8)>,
-    pub hs_color: Option<(f64, f64)>, // Hue (0-360) and Saturation (0-100)
-    pub xy_color: Option<(f64, f64)>, // X and Y coordinates (0.0 - 1.0)
+    /// HS color (Hue 0-360, Saturation 0-100).
+    pub hs_color: Option<(f64, f64)>,
+    /// XY color (X and Y coordinates 0.0-1.0).
+    pub xy_color: Option<(f64, f64)>,
+    /// RGBW color (Red, Green, Blue, White).
     pub rgbw_color: Option<(u8, u8, u8, u8)>,
+    /// RGBWW color (Red, Green, Blue, Cold White, Warm White).
     pub rgbww_color: Option<(u8, u8, u8, u8, u8)>,
+    /// White channel brightness (0-255).
     pub white: Option<u8>,
 
-    // Effects
+    /// Current effect name.
     pub effect: Option<String>,
+    /// List of available effects.
     pub effect_list: Vec<String>,
 }
 
@@ -85,11 +112,7 @@ impl TryFromAttributes for LightAttributes {
     fn try_from_value(attributes: &Value) -> HaStateResult<Self> {
         let friendly_name = parse_string!(attributes, friendly_name);
         let color_mode = parse_enum!(attributes, color_mode);
-
-        let supported_features = attributes
-            .get("supported_features")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0) as u32;
+        let supported_features = LightEntityFeature::from_json(attributes);
 
         let brightness = parse_u64_as!(attributes, brightness, u8);
         let color_temp_kelvin = parse_u64_as!(attributes, color_temp_kelvin, u16);
@@ -251,57 +274,84 @@ impl fmt::Debug for LightAttributes {
     }
 }
 
+/// A type alias for a light entity.
 pub type LightEntity = DomainEntity<LightAttributes>;
 
+/// Parameters for the `turn_on` service call for lights.
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct LightTurnOnParams {
+    /// Transition duration in seconds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub transition: Option<f64>,
+    /// Set the RGB color (Red, Green, Blue).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rgb_color: Option<(u8, u8, u8)>,
+    /// Set the color temperature in Kelvin.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color_temp_kelvin: Option<u16>,
+    /// Set brightness by percentage (0-100).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub brightness_pct: Option<f64>,
+    /// Increment/decrement brightness by percentage.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub brightness_step_pct: Option<f64>,
+    /// Set a light effect.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub effect: Option<String>,
+    /// Set the RGBW color (Red, Green, Blue, White).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rgbw_color: Option<(u8, u8, u8, u8)>,
+    /// Set the RGBWW color (Red, Green, Blue, Cold White, Warm White).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rgbww_color: Option<(u8, u8, u8, u8, u8)>,
+    /// Set color by common name (e.g., "red", "blue").
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color_name: Option<String>,
+    /// Set color by Hue and Saturation.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hs_color: Option<(f64, f64)>,
+    /// Set color by XY coordinates.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub xy_color: Option<(f64, f64)>,
+    /// Set absolute brightness (0-255).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub brightness: Option<u8>,
+    /// Increment/decrement absolute brightness.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub brightness_step: Option<i16>,
+    /// Enable white mode.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub white: Option<bool>,
+    /// Set a light profile.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
+    /// Set a flash effect ("short" or "long").
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flash: Option<String>,
 }
 
+/// Parameters for the `turn_off` service call for lights.
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct LightTurnOffParams {
+    /// Transition duration in seconds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub transition: Option<f64>,
+    /// Set a flash effect ("short" or "long").
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flash: Option<String>,
 }
 
+/// Service calls for light entities.
 pub struct LightServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
 impl LightServices {
+    /// Creates a new instance of [`LightServices`].
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -310,6 +360,16 @@ impl LightServices {
         "light"
     }
 
+    /// Turns the light on.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The light entity(s) to turn on.
+    /// * `params` - Optional parameters like brightness, color, and transition.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn turn_on(
         &self,
@@ -329,6 +389,16 @@ impl LightServices {
         Ok(())
     }
 
+    /// Turns the light off.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The light entity(s) to turn off.
+    /// * `params` - Optional parameters like transition and flash.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn turn_off(
         &self,
@@ -348,6 +418,16 @@ impl LightServices {
         Ok(())
     }
 
+    /// Toggles the light's state.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The light entity(s) to toggle.
+    /// * `params` - Optional parameters to apply if the light turns on.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails.
     #[named]
     pub async fn toggle(
         &self,

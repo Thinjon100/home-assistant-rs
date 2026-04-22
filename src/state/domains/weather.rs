@@ -8,24 +8,41 @@ use crate::state::service_router::{EffectStatus, ServiceCallHandler};
 use crate::state::target::HaServiceTarget;
 use function_name::named;
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+/// Represents the current weather condition.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(from = "String")]
 pub enum WeatherCondition {
+    /// Nighttime with clear skies.
     ClearNight,
+    /// Cloudy skies.
     Cloudy,
+    /// Exceptional weather conditions.
     Exceptional,
+    /// Foggy conditions.
     Fog,
+    /// Hailing.
     Hail,
+    /// Thunderstorms.
     Lightning,
+    /// Thunderstorms with rain.
     LightningRainy,
+    /// Partly cloudy skies.
     PartlyCloudy,
+    /// Heavy rain/pouring.
     Pouring,
+    /// Rainy conditions.
     Rainy,
+    /// Snowy conditions.
     Snowy,
+    /// Mixed snow and rain.
     SnowyRainy,
+    /// Sunny skies.
     Sunny,
+    /// Windy conditions.
     Windy,
+    /// Windy with varying conditions.
     WindyVariant,
+    /// Unknown weather condition.
     Unknown(String),
 }
 
@@ -58,34 +75,57 @@ impl From<&str> for WeatherCondition {
     }
 }
 
-pub struct WeatherEntityFeature;
-impl WeatherEntityFeature {
-    pub const FORECAST_DAILY: u32 = 1;
-    pub const FORECAST_HOURLY: u32 = 2;
-    pub const FORECAST_TWICE_DAILY: u32 = 4;
-}
+define_features!(WeatherEntityFeature, WeatherAttributes, {
+    /// Entity supports daily forecasts.
+    FORECAST_DAILY = 1 => supports_forecast_daily,
+    /// Entity supports hourly forecasts.
+    FORECAST_HOURLY = 2 => supports_forecast_hourly,
+    /// Entity supports twice-daily forecasts.
+    FORECAST_TWICE_DAILY = 4 => supports_forecast_twice_daily,
+});
 
+/// Attributes of a weather entity.
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct WeatherAttributes {
+    /// Human-readable name.
     pub friendly_name: Option<String>,
-    pub supported_features: u32,
+    /// Bitmask of supported features.
+    pub supported_features: WeatherEntityFeature,
+    /// Current temperature.
     pub temperature: Option<f64>,
+    /// Unit of temperature (e.g., "°C", "°F").
     pub temperature_unit: Option<String>,
+    /// Relative humidity percentage.
     pub humidity: Option<f64>,
+    /// Atmospheric pressure.
     pub pressure: Option<f64>,
+    /// Unit of pressure (e.g., "hPa", "inHg").
     pub pressure_unit: Option<String>,
+    /// Wind speed.
     pub wind_speed: Option<f64>,
+    /// Unit of wind speed (e.g., "km/h", "mph").
     pub wind_speed_unit: Option<String>,
+    /// Wind bearing in degrees.
     pub wind_bearing: Option<f64>,
+    /// Wind gust speed.
     pub wind_gust_speed: Option<f64>,
+    /// Visibility distance.
     pub visibility: Option<f64>,
+    /// Unit of visibility (e.g., "km", "mi").
     pub visibility_unit: Option<String>,
+    /// Unit of precipitation (e.g., "mm", "in").
     pub precipitation_unit: Option<String>,
+    /// Ozone level.
     pub ozone: Option<f64>,
+    /// Cloud coverage percentage.
     pub cloud_coverage: Option<f64>,
+    /// UV index.
     pub uv_index: Option<f64>,
+    /// "Feels like" temperature.
     pub apparent_temperature: Option<f64>,
+    /// Dew point temperature.
     pub dew_point: Option<f64>,
+    /// Data attribution string.
     pub attribution: Option<String>,
 }
 
@@ -99,10 +139,7 @@ impl TryFromAttributes for WeatherAttributes {
 
     fn try_from_value(attributes: &Value) -> HaStateResult<Self> {
         let friendly_name = parse_string!(attributes, friendly_name);
-        let supported_features = attributes
-            .get("supported_features")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0) as u32;
+        let supported_features = WeatherEntityFeature::from_json(attributes);
 
         let temperature = parse_f64!(attributes, temperature);
         let temperature_unit = parse_string!(attributes, temperature_unit);
@@ -175,16 +212,22 @@ impl fmt::Debug for WeatherAttributes {
     }
 }
 
+/// A type alias for a weather entity.
 pub type WeatherEntity = DomainEntity<WeatherAttributes>;
 
+/// The type of forecast to request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ForecastType {
+    /// One forecast per day.
     Daily,
+    /// One forecast per hour.
     Hourly,
+    /// Two forecasts per day (Day/Night).
     TwiceDaily,
 }
 
 impl ForecastType {
+    /// Returns the string representation of the forecast type.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Daily => "daily",
@@ -200,37 +243,62 @@ impl fmt::Display for ForecastType {
     }
 }
 
+/// Represents a single forecast period.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ForecastItem {
+    /// Timestamp of the forecast.
     pub datetime: String,
+    /// Predicted weather condition.
     pub condition: WeatherCondition,
+    /// Predicted high temperature.
     pub temperature: f64,
+    /// Predicted low temperature.
     pub templow: Option<f64>,
+    /// Predicted atmospheric pressure.
     pub pressure: Option<f64>,
+    /// Predicted cloud coverage percentage.
     pub cloud_coverage: Option<f64>,
+    /// Predicted wind speed.
     pub wind_speed: Option<f64>,
+    /// Predicted wind bearing.
     pub wind_bearing: Option<f64>,
+    /// Predicted UV index.
     pub uv_index: Option<f64>,
+    /// Probability of precipitation (0-100).
     pub precipitation_probability: Option<f64>,
+    /// Predicted precipitation amount.
     pub precipitation: Option<f64>,
+    /// Predicted dew point.
     pub dew_point: Option<f64>,
+    /// Predicted wind gust speed.
     pub wind_gust_speed: Option<f64>,
+    /// Predicted humidity percentage.
     pub humidity: Option<f64>,
+    /// Predicted apparent temperature.
     pub apparent_temperature: Option<f64>,
 }
 
+/// Response from the `get_forecasts` service.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ForecastResponse {
+    /// List of forecast items.
     pub forecast: Vec<ForecastItem>,
 }
 
+/// Service calls for weather entities.
 pub struct WeatherServices {
     handler: Arc<dyn ServiceCallHandler>,
 }
 
+/// A map of entity IDs to their respective forecast responses.
 pub type WeatherGetForecastsResponse = HashMap<String, ForecastResponse>;
 
 impl WeatherServices {
+    /// Creates a new instance of [`WeatherServices`].
+    ///
+    /// # Arguments
+    ///
+    /// * `handler` - The service call handler to use.
     pub fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
         Self { handler }
     }
@@ -239,6 +307,16 @@ impl WeatherServices {
         "weather"
     }
 
+    /// Requests weather forecasts for the targeted entities.
+    ///
+    /// # Arguments
+    ///
+    /// * `target` - The weather entity(s) to get forecasts for.
+    /// * `forecast_type` - The type of forecast (Daily, Hourly, etc.).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the service call fails or the response cannot be parsed.
     #[named]
     pub async fn get_forecasts(
         &self,
