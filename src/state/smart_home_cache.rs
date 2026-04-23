@@ -1,4 +1,5 @@
 use dashmap::DashMap;
+use futures::Stream;
 use std::sync::Arc;
 use tokio::time::{Duration, interval};
 
@@ -11,29 +12,39 @@ use crate::state::error::{CacheLayerError, HaStateResult};
 
 /// The `SmartHomeCache` is the core state management layer for the engine.
 ///
-/// ### Synchronization Strategy (Three-Phase)
-/// To ensure "eventual consistency" with Home Assistant, the cache uses three decoupled mechanisms:
-/// 1. **Initial Population**: During `initialize`, it performs a bulk REST/WS fetch to warm the cache.
-/// 2. **Real-time Updates**: It listens to a persistent WebSocket stream for `state_changed` events.
-/// 3. **Periodic Recovery**: Every 60 seconds, it re-polls all states. This handles cases where
+/// 3. **Periodic Recovery**: Periodically re-polls all states. This handles cases where
 ///    events might have been dropped during a brief network flicker or reconnect.
+///    The interval is configurable via `HaConfig`.
 #[derive(Clone)]
 pub struct SmartHomeCache {
     entities: Arc<DashMap<String, Arc<CachedEntity>>>,
     api: Arc<dyn HaApiProvider>,
+    refresh_interval: Option<Duration>,
 }
 
 /// Handles for the synchronization loops.
+///
+/// These handles allow you to control or stop the background synchronization
+/// tasks. Dropping this struct will NOT stop the tasks, but calling `.abort()` will.
+#[derive(Clone)]
 pub struct SyncHandles {
-    /// Handle for the polling loop.
-    pub poll_handle: tokio::task::JoinHandle<()>,
+    /// Handle for the polling loop, if enabled.
+    poll_handle: Option<tokio::task::AbortHandle>,
     /// Handle for the event loop.
-    pub event_handle: tokio::task::JoinHandle<()>,
+    event_handle: tokio::task::AbortHandle,
+}
+
+impl SyncHandles {
+    /// Aborts all background synchronization tasks immediately.
+    pub fn abort(&self) {
+        if let Some(h) = &self.poll_handle {
+            h.abort();
+        }
+        self.event_handle.abort();
+    }
 }
 
 impl SmartHomeCache {
-    /// The interval for polling the cache.
-    const REFRESH_INTERVAL: Duration = Duration::from_secs(600);
 
     /// Creates a new `SmartHomeCache`.
     ///
@@ -43,7 +54,14 @@ impl SmartHomeCache {
         Self {
             entities: Arc::new(DashMap::new()),
             api,
+            refresh_interval: None,
         }
+    }
+
+    /// Sets the interval for periodic cache refreshes.
+    pub fn with_refresh_interval(mut self, interval: Option<Duration>) -> Self {
+        self.refresh_interval = interval;
+        self
     }
 
     /// Initializes the `SmartHomeCache` with the given configuration.
@@ -55,7 +73,7 @@ impl SmartHomeCache {
     /// A tuple containing the `SmartHomeCache` and the `SyncHandles`.
     pub async fn initialize(config: &HaConfig) -> HaStateResult<(Self, SyncHandles)> {
         let api = HaApi::connect(&config).await?;
-        let cache = Self::new(Arc::new(api));
+        let cache = Self::new(Arc::new(api)).with_refresh_interval(config.cache_refresh_interval);
 
         let initial_states = cache
             .api
@@ -82,32 +100,36 @@ impl SmartHomeCache {
     /// A `SyncHandles` struct containing the handles for the two tasks.
     pub async fn start_sync_loops(&self) -> HaStateResult<SyncHandles> {
         let cache_clone = self.clone();
-        let poll_handle = tokio::spawn(async move {
-            let mut interval = interval(Self::REFRESH_INTERVAL);
-            interval.tick().await;
-
-            loop {
+        let poll_handle = if let Some(refresh_duration) = self.refresh_interval {
+            Some(tokio::spawn(async move {
+                let mut interval = interval(refresh_duration);
                 interval.tick().await;
-                tracing::debug!("Starting periodic cache refresh...");
 
-                match cache_clone.api.get_states().await {
-                    Ok(all_states) => {
-                        let mut update_tasks = Vec::new();
-                        for state in all_states {
-                            let container = cache_clone.get_container(&state.entity_id);
-                            update_tasks.push(tokio::spawn(async move {
-                                container.update_if_newer(state).await;
-                            }));
+                loop {
+                    interval.tick().await;
+                    tracing::debug!("Starting periodic cache refresh...");
+
+                    match cache_clone.api.get_states().await {
+                        Ok(all_states) => {
+                            let mut update_tasks = Vec::new();
+                            for state in all_states {
+                                let container = cache_clone.get_container(&state.entity_id);
+                                update_tasks.push(tokio::spawn(async move {
+                                    container.update_if_newer(state).await;
+                                }));
+                            }
+                            futures::future::join_all(update_tasks).await;
+                            tracing::debug!("Periodic cache refresh complete.");
                         }
-                        futures::future::join_all(update_tasks).await;
-                        tracing::debug!("Periodic cache refresh complete.");
-                    }
-                    Err(e) => {
-                        tracing::error!("Failed to refresh states during polling: {:?}", e);
+                        Err(e) => {
+                            tracing::error!("Failed to refresh states during polling: {:?}", e);
+                        }
                     }
                 }
-            }
-        });
+            }))
+        } else {
+            None
+        };
 
         let mut event_receiver = self.api.subscribe_events("state_changed").await?;
         let ws_cache_clone = self.clone();
@@ -126,8 +148,8 @@ impl SmartHomeCache {
         });
 
         Ok(SyncHandles {
-            poll_handle,
-            event_handle,
+            poll_handle: poll_handle.map(|h| h.abort_handle()),
+            event_handle: event_handle.abort_handle(),
         })
     }
 
@@ -179,26 +201,30 @@ impl SmartHomeCache {
         container.get_or_fetch_as(fetcher).await
     }
 
-    /// Gets a watcher for the given entity ID and domain type.
+    /// Returns a stream that yields the entity data whenever it changes.
     ///
-    /// This method will try to fetch the entity from the cache and if it fails, it will fetch it from the API.
+    /// This method will perform an initial "fail-fast" check to ensure the entity ID
+    /// matches the requested domain type.
     ///
     /// # Parameters
-    /// * `entity_id` - The ID of the entity to get.
+    /// * `entity_id` - The ID of the entity to watch.
     ///
     /// # Returns
-    /// An `EntityWatcher` containing the entity data if the entity is found and the domain type is correct.
+    /// A stream of `DomainEntity<T>`.
     ///
     /// # Errors
-    /// Returns an error if the entity is not found or if the domain type is incorrect.
-    pub fn watcher<T>(&self, entity_id: &str) -> EntityWatcher<T>
+    /// Returns [`CacheLayerError::WrongDomain`] if the entity ID prefix doesn't match the expected domain for `T`.
+    pub fn watch<T>(&self, entity_id: &str) -> HaStateResult<impl Stream<Item = DomainEntity<T>>>
     where
         T: TryFromAttributes,
     {
+        // Fail fast: Ensure the domain is correct before starting the stream
+        DomainEntity::<T>::check_domain(entity_id)?;
+
         let container = self.get_container(entity_id);
         let rx = container.watcher.subscribe();
 
-        EntityWatcher::new(container, rx)
+        Ok(EntityWatcher::new(container, rx).into_stream())
     }
 
     /// Returns a reference to the `HaApiProvider`.

@@ -10,7 +10,7 @@ use crate::state::error::CacheLayerError;
 use crate::state::error::HaStateResult;
 
 /// Watches for changes to a specific entity and yields the entity when it changes.
-pub struct EntityWatcher<T> {
+pub(crate) struct EntityWatcher<T> {
     /// The entity to watch.
     container: Arc<CachedEntity>,
     /// The receiver for the change watcher.
@@ -26,7 +26,7 @@ where
     T: TryFromAttributes,
 {
     /// Creates a new `EntityWatcher` that watches for changes to a specific entity.
-    pub fn new(container: Arc<CachedEntity>, rx: watch::Receiver<()>) -> Self {
+    pub(crate) fn new(container: Arc<CachedEntity>, rx: watch::Receiver<()>) -> Self {
         Self {
             container,
             rx,
@@ -41,7 +41,7 @@ where
     ///
     /// # Errors
     /// Returns an error if the cache channel is closed or if the entity state cannot be parsed as the specified type.
-    pub async fn recv(&mut self) -> HaStateResult<DomainEntity<T>> {
+    pub(crate) async fn recv(&mut self) -> HaStateResult<DomainEntity<T>> {
         // Try to yield the initial value instantly from memory
         if !self.yielded_initial {
             if let Ok(entity) = self.container.get_as::<T>().await {
@@ -80,7 +80,7 @@ where
     }
 
     /// Converts the watcher into a stream that yields the entity when it changes.
-    pub fn into_stream(mut self) -> impl Stream<Item = DomainEntity<T>> {
+    pub(crate) fn into_stream(mut self) -> impl Stream<Item = DomainEntity<T>> {
         stream! {
             loop {
                 match self.recv().await {
@@ -91,11 +91,9 @@ where
                         break;
                     }
                     Err(e) => {
-                        // This catches WrongDomain, TypeMismatch, InvalidState, etc.
-                        // If someone changes the entity type in HA, or sends bad JSON, we log it.
-                        // Because `recv()` blocks on `changed().await`, continuing here is completely
-                        // safe and will just wait for HA to send a corrected state update!
-                        tracing::error!("Watcher encountered an error: {}. Waiting for next update...", e);
+                        // In the Happy Path stream, we log errors and continue.
+                        // Since check_domain is called at the gate, these are likely transient parsing issues.
+                        tracing::error!("Watcher error for {}: {}", self.container.entity_id, e);
                         continue;
                     }
                 }

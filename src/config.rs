@@ -1,17 +1,28 @@
 use std::str::FromStr;
+use std::time::Duration;
 use thiserror::Error;
 use url::Url;
 
 /// Configuration required to connect to the Home Assistant API.
 #[derive(Debug, Clone)]
 pub struct HaConfig {
-    /// The base HTTP(S) URL (e.g., "<http://homeassistant.local:8123>")
+    /// The base HTTP(S) URL (e.g., `http://homeassistant.local:8123`)
     pub base_url: String,
 
     /// The Long-Lived Access Token for authentication
     pub token: String,
 
-    /// Optional telemetry provider
+    /// The interval at which the local cache will perform a full state refresh.
+    ///
+    /// While the library uses real-time WebSocket events for most updates, this
+    /// periodic poll serves as a "safety sync" to ensure local state hasn't drifted
+    /// due to missed events or connection flaps.
+    ///
+    /// Set to `None` to disable periodic polling entirely.
+    /// Default is 5 minutes.
+    pub cache_refresh_interval: Option<Duration>,
+
+    /// Optional telemetry provider for monitoring API performance and errors.
     pub telemetry: Option<crate::telemetry::TelemetryHandle>,
 }
 
@@ -36,22 +47,18 @@ pub enum HaConfigError {
 }
 
 impl HaConfig {
-    /// Creates a new HaConfig instance.
+    /// Creates a new HaConfig instance with required connection details.
+    ///
+    /// Optional settings like `telemetry` and `cache_refresh_interval` can be
+    /// configured using the fluent `with_...` methods.
     ///
     /// # Arguments
     ///
-    /// * `base_url` - The base HTTP(S) URL (e.g., "<http://homeassistant.local:8123>")
+    /// * `base_url` - The base HTTP(S) URL (e.g., `http://homeassistant.local:8123`)
     /// * `token` - The Long-Lived Access Token for authentication
-    /// * `dry_run` - Enable dry-run mode (No service calls to Home Assistant)
-    /// * `telemetry` - Optional telemetry provider
-    ///
-    /// # Returns
-    ///
-    /// Returns `Ok(HaConfig)` if the configuration is valid, otherwise returns an `HaConfigError`.
     pub fn new(
         base_url: String,
         token: String,
-        telemetry: Option<crate::telemetry::TelemetryHandle>,
     ) -> Result<Self, HaConfigError> {
         if base_url.is_empty() {
             return Err(HaConfigError::EmptyUrl);
@@ -77,13 +84,28 @@ impl HaConfig {
         Ok(Self {
             base_url,
             token,
-            telemetry,
+            cache_refresh_interval: Some(Duration::from_secs(300)),
+            telemetry: None,
         })
     }
 
-    /// Creates a basic HaConfig with no telemetry.
+    /// Sets the telemetry provider for this configuration.
+    pub fn with_telemetry(mut self, telemetry: crate::telemetry::TelemetryHandle) -> Self {
+        self.telemetry = Some(telemetry);
+        self
+    }
+
+    /// Sets the interval for periodic cache refreshes.
+    ///
+    /// Use `None` to disable periodic polling.
+    pub fn with_cache_refresh_interval(mut self, interval: Option<Duration>) -> Self {
+        self.cache_refresh_interval = interval;
+        self
+    }
+
+    /// Creates a basic HaConfig with default settings.
     pub fn new_basic(base_url: String, token: String) -> Result<Self, HaConfigError> {
-        Self::new(base_url, token, None)
+        Self::new(base_url, token)
     }
 
     /// Derives the WebSocket URL from the base URL.
@@ -119,7 +141,7 @@ mod tests {
         let base_url = "http://localhost:8123".to_string();
         let token = "super_secret_token".to_string();
 
-        let config = HaConfig::new(base_url.clone(), token.clone(), None)
+        let config = HaConfig::new(base_url.clone(), token.clone())
             .expect("Failed to create valid config");
 
         assert_eq!(config.base_url, base_url);
@@ -129,7 +151,7 @@ mod tests {
     #[test]
     fn test_haconfig_url_helpers() {
         let config =
-            HaConfig::new("http://192.168.1.10:8123".into(), "token".into(), None).unwrap();
+            HaConfig::new("http://192.168.1.10:8123".into(), "token".into()).unwrap();
         assert_eq!(
             config.websocket_url(),
             "ws://192.168.1.10:8123/api/websocket"
@@ -137,7 +159,7 @@ mod tests {
         assert_eq!(config.rest_api_url(), "http://192.168.1.10:8123/api/");
 
         let secure_config =
-            HaConfig::new("https://myha.duckdns.org".into(), "token".into(), None).unwrap();
+            HaConfig::new("https://myha.duckdns.org".into(), "token".into()).unwrap();
         assert_eq!(
             secure_config.websocket_url(),
             "wss://myha.duckdns.org/api/websocket"
@@ -150,25 +172,25 @@ mod tests {
 
     #[test]
     fn test_haconfig_empty_url() {
-        let result = HaConfig::new("".to_string(), "token".to_string(), None);
+        let result = HaConfig::new("".to_string(), "token".to_string());
         assert!(matches!(result, Err(HaConfigError::EmptyUrl)));
     }
 
     #[test]
     fn test_haconfig_invalid_url() {
-        let result = HaConfig::new("not a valid url".to_string(), "token".to_string(), None);
+        let result = HaConfig::new("not a valid url".to_string(), "token".to_string());
         assert!(matches!(result, Err(HaConfigError::InvalidUrl(_))));
     }
 
     #[test]
     fn test_haconfig_invalid_scheme() {
-        let result = HaConfig::new("ws://localhost".to_string(), "token".to_string(), None);
+        let result = HaConfig::new("ws://localhost".to_string(), "token".to_string());
         assert!(matches!(result, Err(HaConfigError::InvalidUrlScheme(_))));
     }
 
     #[test]
     fn test_haconfig_empty_token() {
-        let result = HaConfig::new("http://localhost".to_string(), "".to_string(), None);
+        let result = HaConfig::new("http://localhost".to_string(), "".to_string());
         assert!(matches!(result, Err(HaConfigError::EmptyToken)));
     }
 }

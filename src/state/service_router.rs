@@ -10,7 +10,6 @@ use crate::{
             SelectServices, SwitchServices, WeatherServices,
         },
         error::HaStateResult,
-        smart_home_cache::SmartHomeCache,
     },
     telemetry::TelemetryHandle,
 };
@@ -19,77 +18,18 @@ use serde_json::Value;
 use std::sync::Arc;
 use tracing::{info, warn};
 
-/// The outcome of a [`ServiceGuard`] check.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ServiceGuardOutcome {
-    /// The service call is allowed to proceed.
-    Allow,
-    /// The service call should be silently skipped (returns `Ok(())`).
-    SilentSkip,
-    /// The service call is denied (returns an error).
-    Deny(String),
-}
-
-/// A trait for intercepting and guarding service calls.
-#[async_trait]
-pub trait ServiceGuard: Send + Sync {
-    /// Checks if a service call should be allowed to proceed.
-    async fn check(&self, domain: &str, service: &str) -> ServiceGuardOutcome;
-}
-
-/// A collection of [`ServiceGuard`]s that are checked in sequence.
-pub struct ServiceGuardCollection {
-    guards: Vec<Arc<dyn ServiceGuard>>,
-}
-
-impl ServiceGuardCollection {
-    /// Creates a new empty guard collection.
-    pub fn new() -> Self {
-        Self { guards: Vec::new() }
-    }
-
-    /// Adds a guard to the collection.
-    pub fn add(mut self, guard: Arc<dyn ServiceGuard>) -> Self {
-        self.guards.push(guard);
-        self
-    }
-}
-
-impl Default for ServiceGuardCollection {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl From<Vec<Arc<dyn ServiceGuard>>> for ServiceGuardCollection {
-    fn from(guards: Vec<Arc<dyn ServiceGuard>>) -> Self {
-        Self { guards }
-    }
-}
-
-#[async_trait]
-impl ServiceGuard for ServiceGuardCollection {
-    async fn check(&self, domain: &str, service: &str) -> ServiceGuardOutcome {
-        let mut final_outcome = ServiceGuardOutcome::Allow;
-
-        for guard in &self.guards {
-            match guard.check(domain, service).await {
-                ServiceGuardOutcome::Deny(reason) => return ServiceGuardOutcome::Deny(reason),
-                ServiceGuardOutcome::SilentSkip => {
-                    final_outcome = ServiceGuardOutcome::SilentSkip;
-                }
-                ServiceGuardOutcome::Allow => {}
-            }
-        }
-
-        final_outcome
-    }
-}
+use super::service_guard::{ServiceGuard, ServiceGuardOutcome};
 
 /// A trait for handling service calls to Home Assistant.
 #[async_trait]
 pub trait ServiceCallHandler: Send + Sync {
-    /// Calls a service in Home Assistant.
+    /// Calls a service in Home Assistant that returns no result
+    ///
+    /// # Parameters
+    /// * `domain` - The domain of the service to call.
+    /// * `service` - The name of the service to call.
+    /// * `service_data` - The data to pass to the service.
+    /// * `target` - The target of the service.
     async fn call_service(
         &self,
         domain: &str,
@@ -99,6 +39,14 @@ pub trait ServiceCallHandler: Send + Sync {
     ) -> HaApiResult<()>;
 
     /// Calls a service in Home Assistant and returns the response.
+    ///
+    /// This method is used for services that return a result, such as `get_states`.
+    ///
+    /// # Parameters
+    /// * `domain` - The domain of the service to call.
+    /// * `service` - The name of the service to call.
+    /// * `service_data` - The data to pass to the service.
+    /// * `target` - The target of the service.
     async fn call_service_with_response(
         &self,
         domain: &str,
@@ -108,36 +56,82 @@ pub trait ServiceCallHandler: Send + Sync {
     ) -> HaStateResult<Value>;
 }
 
+// ----------------------------------------------------------------------------
+// Domain Registration
+// ----------------------------------------------------------------------------
+// To add support for a new domain, add it to the list below.
+// Format: <method_name> => <ServicesType>
+// ----------------------------------------------------------------------------
+macro_rules! register_services {
+    ($($name:ident => $svc_type:ident),* $(,)?) => {
+        #[derive(Clone)]
+        pub(crate) struct ServicesContainer {
+            $($name: Arc<$svc_type>,)*
+        }
+
+        impl ServicesContainer {
+            /// Creates a new container for all service groups.
+            pub(crate) fn new(handler: Arc<dyn ServiceCallHandler>) -> Self {
+                Self {
+                    $($name: Arc::new($svc_type::new(handler.clone())),)*
+                }
+            }
+        }
+
+        impl ServiceRouter {
+            $(
+                #[doc = concat!("Returns an instance of [`", stringify!($svc_type), "`] for calling services in the `", stringify!($name), "` domain.")]
+                pub fn $name(&self) -> Arc<$svc_type> {
+                    self.services.$name.clone()
+                }
+            )*
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Domain Registration
+// ----------------------------------------------------------------------------
+// To add support for a new domain, add it to the list below.
+// Format: <method_name> => <ServicesType>
+// ----------------------------------------------------------------------------
+register_services! {
+    climate => ClimateServices,
+    fan => FanServices,
+    input_boolean => InputBooleanServices,
+    input_number => InputNumberServices,
+    input_text => InputTextServices,
+    input_select => InputSelectServices,
+    light => LightServices,
+    lock => LockServices,
+    notify => NotifyServices,
+    select => SelectServices,
+    switch => SwitchServices,
+    weather => WeatherServices,
+}
+
 /// A service router that can call services in Home Assistant.
 /// It uses a `ServiceCallHandler` trait to abstract the underlying API implementation.
 #[derive(Clone)]
 pub struct ServiceRouter {
     api: Arc<dyn HaApiProvider>,
-    #[allow(dead_code)]
-    cache: SmartHomeCache,
     telemetry: TelemetryHandle,
     guard: Option<Arc<dyn ServiceGuard>>,
-
-    // Stateful services instantiated once
-    climate_svc: Arc<ClimateServices>,
-    fan_svc: Arc<FanServices>,
-    input_boolean_svc: Arc<InputBooleanServices>,
-    input_number_svc: Arc<InputNumberServices>,
-    input_text_svc: Arc<InputTextServices>,
-    input_select_svc: Arc<InputSelectServices>,
-    light_svc: Arc<LightServices>,
-    lock_svc: Arc<LockServices>,
-    notify_svc: Arc<NotifyServices>,
-    select_svc: Arc<SelectServices>,
-    switch_svc: Arc<SwitchServices>,
-    weather_svc: Arc<WeatherServices>,
+    services: ServicesContainer,
 }
 
 impl ServiceRouter {
     /// Creates a new `ServiceRouter`.
+    ///
+    /// # Parameters
+    /// * `api` - The API provider.
+    /// * `telemetry` - The telemetry handle.
+    /// * `guard` - The service guard.
+    ///
+    /// # Returns
+    /// A new `ServiceRouter`.
     pub fn new(
         api: Arc<dyn HaApiProvider>,
-        cache: SmartHomeCache,
         telemetry: TelemetryHandle,
         guard: Option<Arc<dyn ServiceGuard>>,
     ) -> Arc<Self> {
@@ -149,83 +143,11 @@ impl ServiceRouter {
 
             Self {
                 api,
-                cache,
                 telemetry,
                 guard,
-                climate_svc: Arc::new(ClimateServices::new(handler.clone())),
-                fan_svc: Arc::new(FanServices::new(handler.clone())),
-                input_boolean_svc: Arc::new(InputBooleanServices::new(handler.clone())),
-                input_number_svc: Arc::new(InputNumberServices::new(handler.clone())),
-                input_text_svc: Arc::new(InputTextServices::new(handler.clone())),
-                input_select_svc: Arc::new(InputSelectServices::new(handler.clone())),
-                light_svc: Arc::new(LightServices::new(handler.clone())),
-                lock_svc: Arc::new(LockServices::new(handler.clone())),
-                notify_svc: Arc::new(NotifyServices::new(handler.clone())),
-                select_svc: Arc::new(SelectServices::new(handler.clone())),
-                switch_svc: Arc::new(SwitchServices::new(handler.clone())),
-                weather_svc: Arc::new(WeatherServices::new(handler.clone())),
+                services: ServicesContainer::new(handler),
             }
         })
-    }
-
-    /// Returns a reference to the climate services.
-    pub fn climate(&self) -> Arc<ClimateServices> {
-        self.climate_svc.clone()
-    }
-
-    /// Returns a reference to the fan services.
-    pub fn fan(&self) -> Arc<FanServices> {
-        self.fan_svc.clone()
-    }
-
-    /// Returns a reference to the input boolean services.
-    pub fn input_boolean(&self) -> Arc<InputBooleanServices> {
-        self.input_boolean_svc.clone()
-    }
-
-    /// Returns a reference to the input number services.
-    pub fn input_number(&self) -> Arc<InputNumberServices> {
-        self.input_number_svc.clone()
-    }
-
-    /// Returns a reference to the input text services.
-    pub fn input_text(&self) -> Arc<InputTextServices> {
-        self.input_text_svc.clone()
-    }
-
-    /// Returns a reference to the input select services.
-    pub fn input_select(&self) -> Arc<InputSelectServices> {
-        self.input_select_svc.clone()
-    }
-
-    /// Returns a reference to the light services.
-    pub fn light(&self) -> Arc<LightServices> {
-        self.light_svc.clone()
-    }
-
-    /// Returns a reference to the lock services.
-    pub fn lock(&self) -> Arc<LockServices> {
-        self.lock_svc.clone()
-    }
-
-    /// Returns a reference to the notify services.
-    pub fn notify(&self) -> Arc<NotifyServices> {
-        self.notify_svc.clone()
-    }
-
-    /// Returns a reference to the select services.
-    pub fn select(&self) -> Arc<SelectServices> {
-        self.select_svc.clone()
-    }
-
-    /// Returns a reference to the switch services.
-    pub fn switch(&self) -> Arc<SwitchServices> {
-        self.switch_svc.clone()
-    }
-
-    /// Returns a reference to the weather services.
-    pub fn weather(&self) -> Arc<WeatherServices> {
-        self.weather_svc.clone()
     }
 
     /// Calls a service in Home Assistant.

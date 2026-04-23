@@ -65,13 +65,7 @@ where
     /// parse error if the data is malformed.
     pub fn from_hass_entity(entity: HassEntity) -> HaStateResult<Self> {
         // 1. Domain Check
-        let entity_domain = entity.entity_id.split('.').next().unwrap_or("");
-        if entity_domain != T::EXPECTED_DOMAIN {
-            return Err(CacheLayerError::WrongDomain {
-                expected: T::EXPECTED_DOMAIN.to_string(),
-                actual: entity_domain.to_string(),
-            });
-        }
+        Self::check_domain(&entity.entity_id)?;
 
         // 2. State Parsing
         let state = T::try_from_state(&entity.state)?;
@@ -86,5 +80,20 @@ where
             last_updated: entity.last_updated,
             attributes,
         })
+    }
+
+    /// Checks if the given entity ID matches the expected domain for this type.
+    ///
+    /// # Errors
+    /// Returns [`CacheLayerError::WrongDomain`] if the domain prefix doesn't match.
+    pub fn check_domain(entity_id: &str) -> HaStateResult<()> {
+        let entity_domain = entity_id.split('.').next().unwrap_or("");
+        if entity_domain != T::EXPECTED_DOMAIN {
+            return Err(CacheLayerError::WrongDomain {
+                expected: T::EXPECTED_DOMAIN.to_string(),
+                actual: entity_domain.to_string(),
+            });
+        }
+        Ok(())
     }
 }

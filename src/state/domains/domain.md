@@ -104,5 +104,17 @@ impl MyDomainServices {
 ## 3. Registering the Domain
 
 1.  **Add to `mod.rs`**: Add `pub mod my_domain;` and `pub use my_domain::*;` to `src/state/domains/mod.rs`.
-2.  **Add to `HaApi`**: Update `src/api/api.rs` to include a method for accessing your new services.
+2.  **Add to `ServiceRouter`**: Open `src/state/service_router.rs` and add your domain to the `register_services!` macro.
+
+```rust
+register_services! {
+    // ... existing domains
+    my_domain => MyDomainServices,
+}
+```
+
+This will automatically:
+- Add a field to the internal services container.
+- Initialize the services in the constructor.
+- Create a public `my_domain()` method on the `ServiceRouter` with professional documentation.
 
