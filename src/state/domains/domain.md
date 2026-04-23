@@ -118,3 +118,50 @@ This will automatically:
 - Initialize the services in the constructor.
 - Create a public `my_domain()` method on the `ServiceRouter` with professional documentation.
 
+---
+
+## 4. Testing the Domain
+
+To ensure your domain parsing logic is correct and resilient, use the `DomainTestHarness` provided in `crate::test_utils`. This allows you to verify states, attributes, and full entity conversions with minimal boilerplate.
+
+### Test Requirements
+For your attributes to work with the harness, they must implement:
+- `PartialEq`
+- `fmt::Debug`
+- `Default` (Recommended for simplified test data)
+
+### Example Test Module
+Add this to the bottom of your domain file:
+
+```rust
+#[cfg(all(test, feature = "test-util"))]
+mod tests {
+    use super::*;
+    use crate::test_utils::DomainTestHarness;
+    use serde_json::json;
+
+    #[test]
+    fn test_my_domain() {
+        DomainTestHarness::<MyDomainAttributes>::new()
+            // 1. Verify state mapping
+            .test_state("on", "on".to_string())
+            
+            // 2. Verify attribute parsing
+            .test_attributes(
+                json!({ "friendly_name": "Test Device", "battery_level": 85 }),
+                MyDomainAttributes {
+                    friendly_name: Some("Test Device".to_string()),
+                    battery_level: Some(85.0),
+                    ..Default::default()
+                }
+            )
+            
+            // 3. Verify full entity integration
+            .test_full_entity("my_domain.test_1", "on", json!({}))
+            
+            // 4. Verify domain guarding (should reject wrong prefixes)
+            .test_wrong_domain("light.kitchen");
+    }
+}
+```
+

@@ -332,3 +332,62 @@ impl WeatherServices {
         })
     }
 }
+
+impl Default for WeatherAttributes {
+    fn default() -> Self {
+        Self {
+            friendly_name: None,
+            supported_features: WeatherEntityFeature::empty(),
+            temperature: None,
+            temperature_unit: None,
+            humidity: None,
+            pressure: None,
+            pressure_unit: None,
+            wind_speed: None,
+            wind_speed_unit: None,
+            wind_bearing: None,
+            wind_gust_speed: None,
+            visibility: None,
+            visibility_unit: None,
+            precipitation_unit: None,
+            ozone: None,
+            cloud_coverage: None,
+            uv_index: None,
+            apparent_temperature: None,
+            dew_point: None,
+            attribution: None,
+        }
+    }
+}
+
+#[cfg(all(test, feature = "test-util"))]
+mod tests {
+    use super::*;
+    use crate::test_utils::DomainTestHarness;
+    use serde_json::json;
+
+    #[test]
+    fn test_weather_domain() {
+        DomainTestHarness::<WeatherAttributes>::new()
+            .test_state("sunny", WeatherCondition::Sunny)
+            .test_state("partlycloudy", WeatherCondition::PartlyCloudy)
+            .test_attributes(
+                json!({
+                    "friendly_name": "Tether Trail Weather",
+                    "temperature": 18.5,
+                    "humidity": 65.0,
+                    "supported_features": 3 // DAILY + HOURLY
+                }),
+                WeatherAttributes {
+                    friendly_name: Some("Tether Trail Weather".to_string()),
+                    temperature: Some(18.5),
+                    humidity: Some(65.0),
+                    supported_features: WeatherEntityFeature::FORECAST_DAILY
+                        | WeatherEntityFeature::FORECAST_HOURLY,
+                    ..Default::default()
+                },
+            )
+            .test_full_entity("weather.tether_trail", "sunny", json!({}))
+            .test_wrong_domain("light.kitchen");
+    }
+}

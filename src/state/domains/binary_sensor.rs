@@ -122,12 +122,21 @@ impl From<&str> for BinarySensorDeviceClass {
 }
 
 /// Attributes of a binary sensor entity.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct BinarySensorAttributes {
     /// The friendly name of the entity.
     pub friendly_name: Option<String>,
     /// The device class of the entity.
     pub device_class: Option<BinarySensorDeviceClass>,
+}
+
+impl Default for BinarySensorAttributes {
+    fn default() -> Self {
+        Self {
+            friendly_name: None,
+            device_class: None,
+        }
+    }
 }
 
 impl TryFromAttributes for BinarySensorAttributes {
@@ -160,3 +169,30 @@ impl fmt::Debug for BinarySensorAttributes {
 
 /// A type alias for a binary sensor entity.
 pub type BinarySensorEntity = DomainEntity<BinarySensorAttributes>;
+
+#[cfg(all(test, feature = "test-util"))]
+mod tests {
+    use super::*;
+    use crate::test_utils::DomainTestHarness;
+    use serde_json::json;
+
+    #[test]
+    fn test_binary_sensor_domain() {
+        DomainTestHarness::<BinarySensorAttributes>::new()
+            .test_state("on", BinarySensorState::On)
+            .test_state("off", BinarySensorState::Off)
+            .test_state("unknown", BinarySensorState::Off)
+            .test_attributes(
+                json!({
+                    "friendly_name": "Motion Sensor",
+                    "device_class": "motion"
+                }),
+                BinarySensorAttributes {
+                    friendly_name: Some("Motion Sensor".to_string()),
+                    device_class: Some(BinarySensorDeviceClass::Motion),
+                },
+            )
+            .test_full_entity("binary_sensor.hallway_motion", "on", json!({}))
+            .test_wrong_domain("sensor.hallway_motion");
+    }
+}

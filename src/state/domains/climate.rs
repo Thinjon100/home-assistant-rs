@@ -140,7 +140,7 @@ define_features!(ClimateEntityFeature, ClimateAttributes, {
 });
 
 /// Attributes of a climate entity.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct ClimateAttributes {
     /// Friendly name.
     pub friendly_name: Option<String>,
@@ -600,5 +600,73 @@ impl ClimateServices {
             )
             .await?;
         Ok(())
+    }
+}
+
+impl Default for ClimateAttributes {
+    fn default() -> Self {
+        Self {
+            friendly_name: None,
+            supported_features: ClimateEntityFeature::empty(),
+            hvac_mode: None,
+            hvac_modes: Vec::new(),
+            hvac_action: None,
+            current_temperature: None,
+            target_temperature: None,
+            target_temperature_high: None,
+            target_temperature_low: None,
+            target_temperature_step: None,
+            min_temp: None,
+            max_temp: None,
+            current_humidity: None,
+            target_humidity: None,
+            min_humidity: None,
+            max_humidity: None,
+            target_humidity_step: None,
+            fan_mode: None,
+            fan_modes: Vec::new(),
+            preset_mode: None,
+            preset_modes: Vec::new(),
+            swing_mode: None,
+            swing_modes: Vec::new(),
+            swing_horizontal_mode: None,
+            swing_horizontal_modes: Vec::new(),
+            temperature_unit: None,
+        }
+    }
+}
+
+#[cfg(all(test, feature = "test-util"))]
+mod tests {
+    use super::*;
+    use crate::test_utils::DomainTestHarness;
+    use serde_json::json;
+
+    #[test]
+    fn test_climate_domain() {
+        DomainTestHarness::<ClimateAttributes>::new()
+            .test_state("heat", HvacMode::Heat)
+            .test_state("off", HvacMode::Off)
+            .test_attributes(
+                json!({
+                    "friendly_name": "Living Room Thermostat",
+                    "hvac_mode": "heat",
+                    "hvac_action": "heating",
+                    "current_temperature": 21.5,
+                    "temperature": 22.0,
+                    "hvac_modes": ["off", "heat", "cool"]
+                }),
+                ClimateAttributes {
+                    friendly_name: Some("Living Room Thermostat".to_string()),
+                    hvac_mode: Some(HvacMode::Heat),
+                    hvac_action: Some(HvacAction::Heating),
+                    current_temperature: Some(21.5),
+                    target_temperature: Some(22.0),
+                    hvac_modes: vec![HvacMode::Off, HvacMode::Heat, HvacMode::Cool],
+                    ..Default::default()
+                },
+            )
+            .test_full_entity("climate.living_room", "heat", json!({}))
+            .test_wrong_domain("light.kitchen");
     }
 }

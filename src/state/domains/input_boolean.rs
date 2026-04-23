@@ -28,7 +28,7 @@ impl From<&str> for InputBooleanState {
 }
 
 /// Attributes of an input boolean entity.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct InputBooleanAttributes {
     /// Human-readable name.
     pub friendly_name: Option<String>,
@@ -36,6 +36,16 @@ pub struct InputBooleanAttributes {
     pub icon: Option<String>,
     /// Whether the entity is editable via the UI.
     pub editable: Option<bool>,
+}
+
+impl Default for InputBooleanAttributes {
+    fn default() -> Self {
+        Self {
+            friendly_name: None,
+            icon: None,
+            editable: None,
+        }
+    }
 }
 
 impl TryFromAttributes for InputBooleanAttributes {
@@ -71,6 +81,33 @@ impl fmt::Debug for InputBooleanAttributes {
 
 /// A type alias for an input boolean entity.
 pub type InputBooleanEntity = DomainEntity<InputBooleanAttributes>;
+
+#[cfg(all(test, feature = "test-util"))]
+mod tests {
+    use super::*;
+    use crate::test_utils::DomainTestHarness;
+    use serde_json::json;
+
+    #[test]
+    fn test_input_boolean_domain() {
+        DomainTestHarness::<InputBooleanAttributes>::new()
+            .test_state("on", InputBooleanState::On)
+            .test_state("off", InputBooleanState::Off)
+            .test_attributes(
+                json!({
+                    "friendly_name": "Automation Debug",
+                    "editable": true
+                }),
+                InputBooleanAttributes {
+                    friendly_name: Some("Automation Debug".to_string()),
+                    editable: Some(true),
+                    ..Default::default()
+                },
+            )
+            .test_full_entity("input_boolean.automation_debug", "on", json!({}))
+            .test_wrong_domain("light.kitchen");
+    }
+}
 
 define_services!(
     /// Service calls for input boolean entities.

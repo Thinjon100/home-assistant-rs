@@ -10,6 +10,7 @@ use crate::api::error::HaApiResult;
 use crate::api::event_receiver::HaEventReceiver;
 use crate::api::types::entity::Context;
 use crate::api::types::{HassConfig, HassEntity, HassPanels, HassServices};
+use crate::state::domains::domain::TryFromAttributes;
 use crate::transport::types::protocol::WSEvent;
 
 /// A mock implementation of `HaApiProvider` for use in unit tests.
@@ -126,5 +127,116 @@ impl HaApiProvider for MockHaApi {
                 user_id: None,
             }),
         })
+    }
+}
+
+/// A harness for testing new domain implementations.
+///
+/// This provides a declarative way to verify state parsing, attribute parsing,
+/// and full entity conversion for any type that implements [`TryFromAttributes`].
+pub struct DomainTestHarness<T: TryFromAttributes> {
+    _phantom: std::marker::PhantomData<T>,
+}
+
+impl<T> DomainTestHarness<T>
+where
+    T: TryFromAttributes + std::fmt::Debug + PartialEq,
+    T::State: std::fmt::Debug + PartialEq,
+{
+    /// Creates a new `DomainTestHarness` for the given type.
+    pub fn new() -> Self {
+        Self {
+            _phantom: std::marker::PhantomData,
+        }
+    }
+
+    /// Verifies that a raw string state maps to the expected strongly-typed state.
+    ///
+    /// # Panics
+    /// Panics if the parse fails or the result doesn't match the expectation.
+    pub fn test_state(&self, input: &str, expected: T::State) -> &Self {
+        let actual = T::try_from_state(input).unwrap_or_else(|e| {
+            panic!(
+                "Failed to parse state '{}' for domain {}: {}",
+                input,
+                T::EXPECTED_DOMAIN,
+                e
+            )
+        });
+        assert_eq!(
+            actual, expected,
+            "State mismatch for input '{}' in domain {}",
+            input,
+            T::EXPECTED_DOMAIN
+        );
+        self
+    }
+
+    /// Verifies that a JSON blob maps to the expected strongly-typed attributes.
+    ///
+    /// # Panics
+    /// Panics if the parse fails or the result doesn't match the expectation.
+    pub fn test_attributes(&self, input: Value, expected: T) -> &Self {
+        let actual = T::try_from_value(&input).unwrap_or_else(|e| {
+            panic!(
+                "Failed to parse attributes for domain {}: {}",
+                T::EXPECTED_DOMAIN,
+                e
+            )
+        });
+        assert_eq!(
+            actual, expected,
+            "Attribute mismatch for domain {}",
+            T::EXPECTED_DOMAIN
+        );
+        self
+    }
+
+    /// Verifies that a full [`HassEntity`] can be converted into a [`crate::state::domains::domain::DomainEntity<T>`].
+    ///
+    /// # Panics
+    /// Panics if the conversion fails.
+    pub fn test_full_entity(&self, entity_id: &str, state: &str, attributes: Value) -> &Self {
+        let hass_entity = HassEntity {
+            entity_id: entity_id.to_string(),
+            state: state.to_string(),
+            last_changed: Utc::now(),
+            last_updated: Utc::now(),
+            attributes,
+            context: None,
+        };
+
+        let result = crate::state::domains::domain::DomainEntity::<T>::from_hass_entity(hass_entity);
+        assert!(
+            result.is_ok(),
+            "Failed to create DomainEntity for {}: {:?}",
+            entity_id,
+            result.err()
+        );
+        self
+    }
+
+    /// Verifies that the harness correctly rejects an entity with an incorrect domain.
+    ///
+    /// # Panics
+    /// Panics if the conversion succeeds (it should fail).
+    pub fn test_wrong_domain(&self, entity_id: &str) -> &Self {
+        let hass_entity = HassEntity {
+            entity_id: entity_id.to_string(),
+            state: "irrelevant".to_string(),
+            last_changed: Utc::now(),
+            last_updated: Utc::now(),
+            attributes: json!({}),
+            context: None,
+        };
+
+        let result = crate::state::domains::domain::DomainEntity::<T>::from_hass_entity(hass_entity);
+        assert!(
+            result.is_err(),
+            "Harness failed to reject incorrect domain '{}' for type {}",
+            entity_id,
+            T::EXPECTED_DOMAIN
+        );
+        self
     }
 }

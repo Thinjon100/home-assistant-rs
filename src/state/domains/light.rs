@@ -1,10 +1,7 @@
 use serde_json::Value;
 use std::fmt;
 
-use crate::state::{
-    error::HaStateResult,
-    target::HaServiceTarget,
-};
+use crate::state::{error::HaStateResult, target::HaServiceTarget};
 use function_name::named;
 
 use super::domain::{DomainEntity, TryFromAttributes};
@@ -61,7 +58,7 @@ define_features!(LightEntityFeature, LightAttributes, {
 });
 
 /// Attributes of a light entity.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct LightAttributes {
     /// Human-readable name.
     pub friendly_name: Option<String>,
@@ -348,7 +345,6 @@ define_services!(
 );
 
 impl LightServices {
-
     /// Turns the light on.
     ///
     /// # Arguments
@@ -431,5 +427,61 @@ impl LightServices {
             )
             .await?;
         Ok(())
+    }
+}
+
+#[cfg(all(test, feature = "test-util"))]
+mod tests {
+    use super::*;
+    use crate::test_utils::DomainTestHarness;
+    use serde_json::json;
+
+    #[test]
+    fn test_light_domain() {
+        DomainTestHarness::<LightAttributes>::new()
+            .test_state("on", "on".to_string())
+            .test_state("off", "off".to_string())
+            .test_attributes(
+                json!({
+                    "friendly_name": "Kitchen Light",
+                    "supported_features": 4, // EFFECT
+                    "brightness": 128,
+                    "color_mode": "brightness",
+                    "supported_color_modes": ["onoff", "brightness"]
+                }),
+                LightAttributes {
+                    friendly_name: Some("Kitchen Light".to_string()),
+                    supported_features: LightEntityFeature::EFFECT,
+                    supported_color_modes: vec![ColorMode::OnOff, ColorMode::Brightness],
+                    color_mode: Some(ColorMode::Brightness),
+                    brightness: Some(128),
+                    ..Default::default()
+                },
+            )
+            .test_full_entity("light.kitchen", "on", json!({}))
+            .test_wrong_domain("switch.kitchen");
+    }
+}
+
+impl Default for LightAttributes {
+    fn default() -> Self {
+        Self {
+            friendly_name: None,
+            supported_features: LightEntityFeature::empty(),
+            supported_color_modes: Vec::new(),
+            color_mode: None,
+            brightness: None,
+            color_temp_kelvin: None,
+            min_color_temp_kelvin: None,
+            max_color_temp_kelvin: None,
+            rgb_color: None,
+            hs_color: None,
+            xy_color: None,
+            rgbw_color: None,
+            rgbww_color: None,
+            white: None,
+            effect: None,
+            effect_list: Vec::new(),
+        }
     }
 }
