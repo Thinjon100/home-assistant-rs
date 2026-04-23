@@ -23,7 +23,7 @@ pub(crate) struct EntityWatcher<T> {
 
 impl<T> EntityWatcher<T>
 where
-    T: TryFromAttributes,
+    T: TryFromAttributes + 'static,
 {
     /// Creates a new `EntityWatcher` that watches for changes to a specific entity.
     pub(crate) fn new(container: Arc<CachedEntity>, rx: watch::Receiver<()>) -> Self {
@@ -80,7 +80,7 @@ where
     }
 
     /// Converts the watcher into a stream that yields the entity when it changes.
-    pub(crate) fn into_stream(mut self) -> impl Stream<Item = DomainEntity<T>> {
+    pub(crate) fn into_stream(mut self) -> impl Stream<Item = DomainEntity<T>> + 'static {
         stream! {
             loop {
                 match self.recv().await {

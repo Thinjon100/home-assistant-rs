@@ -45,7 +45,6 @@ impl SyncHandles {
 }
 
 impl SmartHomeCache {
-
     /// Creates a new `SmartHomeCache`.
     ///
     /// # Parameters
@@ -214,9 +213,12 @@ impl SmartHomeCache {
     ///
     /// # Errors
     /// Returns [`CacheLayerError::WrongDomain`] if the entity ID prefix doesn't match the expected domain for `T`.
-    pub fn watch<T>(&self, entity_id: &str) -> HaStateResult<impl Stream<Item = DomainEntity<T>>>
+    pub fn watch<T>(
+        &self,
+        entity_id: &str,
+    ) -> HaStateResult<impl Stream<Item = DomainEntity<T>> + 'static>
     where
-        T: TryFromAttributes,
+        T: TryFromAttributes + 'static,
     {
         // Fail fast: Ensure the domain is correct before starting the stream
         DomainEntity::<T>::check_domain(entity_id)?;

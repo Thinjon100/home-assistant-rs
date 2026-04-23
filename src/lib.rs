@@ -24,6 +24,7 @@ pub mod config;
 pub mod state;
 /// Telemetry module.
 pub mod telemetry;
+/// Test utilities module (requires test-util feature).
 #[cfg(feature = "test-util")]
 pub mod test_utils;
 /// Transport module.
